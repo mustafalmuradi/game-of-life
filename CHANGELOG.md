@@ -6,7 +6,7 @@ sections of `README.md`.
 ## 2026-12-04 · Light eating days
 
 Eat enough used to hold every day to one number. Now a day can be marked a light eating day and is held to a
-lower one. Guide: `README.md`, "Light eating days".
+lower one. Guide: `README.md`, "Light eating days". Live as artifact version `1796431151-5438`.
 
 ### Added
 
