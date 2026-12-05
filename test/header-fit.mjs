@@ -44,7 +44,10 @@ const srv = await new Promise((res) => {
 // kind 'phone': touch screen, no hover, no scrollbar. kind 'desktop': mouse, and a scrollbar that stays on screen.
 async function sweep(kind) {
   const phone = kind === 'phone';
-  const browser = await chromium.launch(phone ? {} : { ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--disable-features=OverlayScrollbar'] });
+  // --font-render-hinting=none: on Linux, headless Chromium snaps every glyph to whole pixels, which no phone does. At some
+  // sizes that makes the 12-letter name a few px wider than it is on a real screen (377 px wrapped on a GitHub runner,
+  // Dec 5 2026, with 4 px to spare everywhere on macOS). Without hinting, widths match what iOS and Android draw.
+  const browser = await chromium.launch(phone ? { args: ['--font-render-hinting=none'] } : { ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--disable-features=OverlayScrollbar', '--font-render-hinting=none'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', isMobile: phone, hasTouch: phone });
   if (FONT_CSS) await ctx.route(/^https:\/\/fonts\.googleapis\.com\//, (r) => r.fulfill({ status: 200, contentType: 'text/css; charset=utf-8', body: FONT_CSS }));
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
