@@ -64,7 +64,8 @@ things, no ERROR and no console lines), read the diffs, then
 
 `.github/workflows/tests.yml` runs on every pull request and on every push to `main`: `npm ci`, Playwright's Chromium,
 `npm test`, then `node test/salah.mjs`. The runner has the web fonts, so `header-fit` really runs there (it skips itself
-in sandboxes that block Google Fonts). `TZ` is America/New_York, the zone the tests assume. The harness compares against
+in sandboxes that block Google Fonts). `TZ` is America/New_York, the zone the tests assume. The runner is pinned to Ubuntu 24.04: Playwright 1.56 (the
+version in `package-lock.json`) has no Chromium for 26.04, so move the two forward together. The harness compares against
 the committed `test/baseline/hashes.json`; the screenshot comparison skips itself because baseline screenshots are not
 committed. When a run fails, `test/out/` is attached to it as an artifact for 7 days. A red run means: do not merge.
 

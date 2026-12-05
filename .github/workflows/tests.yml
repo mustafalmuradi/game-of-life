@@ -16,13 +16,15 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned: the Playwright version in package-lock.json (1.56) has no Chromium build for Ubuntu 26.04, which is what
+    # ubuntu-latest became. Move this forward together with Playwright.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       TZ: America/New_York
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -34,7 +36,7 @@ jobs:
         run: node test/salah.mjs
       - name: keep the harness output when something fails
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-out
           path: test/out*/
