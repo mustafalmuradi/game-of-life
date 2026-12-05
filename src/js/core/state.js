@@ -58,6 +58,8 @@ export function normalizeSettings(s){
   /* Headquarters habit order (Nov 2026): habit ids, top to bottom. Only the Today list follows it; habits not in it go last */
   if(s && Array.isArray(s.hqOrder) && s.hqOrder.length){ var seen = {}; out.hqOrder = s.hqOrder.map(String).filter(function(id){ if(seen[id]) return false; seen[id] = 1; return true; }); }
   out.taskTemplates = Array.isArray(s && s.taskTemplates) ? s.taskTemplates.map(normalizeTemplate).filter(Boolean) : [];
+  /* Habit stacks (Dec 2026): chains built on Today. The field is only there once he has built one */
+  var sks = Array.isArray(s && s.stacks) ? s.stacks.map(normalizeStack).filter(Boolean) : []; if(sks.length) out.stacks = sks;
   out.rewards = {}; out.rewardsClaimed = {};
   if(s && s.rewards && typeof s.rewards === 'object') Object.keys(s.rewards).forEach(function(k){ var v = String(s.rewards[k] || '').trim().slice(0, 80); if(v) out.rewards[k] = v; });
   if(s && s.rewardsClaimed && typeof s.rewardsClaimed === 'object') Object.keys(s.rewardsClaimed).forEach(function(k){ if(s.rewardsClaimed[k]) out.rewardsClaimed[k] = String(s.rewardsClaimed[k]); });
@@ -74,6 +76,29 @@ export function normalizeDay(d, k){
     });
   }
   return out;
+}
+/* ---------- habit stacks (Dec 5 2026) ---------- */
+/* A stack is a chain kept in the settings doc (settings.stacks). nodes[0] is the anchor: something he already does.
+   Every later node hangs off the node before it: mode 'while' = at the same time (same step), 'after' = the next step.
+   A node is a tracked habit (t 'habit', ref = habit id: its check IS the habit's check) or a plain action (t 'act', label:
+   its check lives on the day doc as m.stk[nodeId] = timestamp). `since` is the day a stack or a node joined, so adding a
+   link never rewrites the days before it. No XP: a stack only has a streak (features/stacks.js). */
+export var STACK_MAX = 12, STACK_NODES_MAX = 8;
+export function normalizeStack(s){
+  if(!s || !s.id || !Array.isArray(s.nodes)) return null;
+  var isDate = function(v){ return /^\d{4}-\d\d-\d\d$/.test(String(v || '')); };
+  var since = isDate(s.since) ? String(s.since) : todayKey(), seen = {}, nodes = [];
+  s.nodes.forEach(function(n){
+    if(!n || !n.id || seen[n.id] || nodes.length >= STACK_NODES_MAX) return;
+    var habit = n.t === 'habit', ref = habit ? String(n.ref || '') : '', label = habit ? '' : String(n.label || '').trim().slice(0, 60);
+    if(habit ? !ref : !label) return;
+    seen[n.id] = 1;
+    var o = {id:String(n.id), t:habit ? 'habit' : 'act', mode:nodes.length ? (n.mode === 'while' ? 'while' : 'after') : null, since:isDate(n.since) ? String(n.since) : since};
+    if(habit) o.ref = ref; else o.label = label;
+    nodes.push(o);
+  });
+  if(nodes.length < 2) return null; // a stack is at least an anchor and one thing hung on it
+  return {id:String(s.id), name:String(s.name || '').trim().slice(0, 40), since:since, createdAt:Number(s.createdAt) || 0, nodes:nodes};
 }
 /* ---------- daily tasks: one doc per day, tracker/tasks/YYYY-MM-DD ---------- */
 export function normalizeTask(x){

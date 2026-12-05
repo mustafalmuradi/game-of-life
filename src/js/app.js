@@ -24,6 +24,7 @@ import { gymInit, restPick, restReset, restToggle } from './features/gym.js';
 import { calConnect, calInit, calTick } from './features/calendar.js';
 import { applyTheme, flipTheme, renderThemeRow, setThemePref, themeTick } from './features/theme.js';
 import { bindPhotos, initPhotos } from './features/photos.js';
+import { bindStacks, stackAct } from './features/stacks.js';
 
 /* ---------- events ---------- */
 function bind(){
@@ -106,6 +107,7 @@ function bind(){
       case 'open-day': { var dd = t.getAttribute('data-d'); state.selected = dd; state.weekOf = mondayOf(dd); state.tab = 'today'; render(); window.scrollTo({top:0, behavior: reduceMotion ? 'auto' : 'smooth'}); break; }
       case 'pause': { var p = draftHabit(hid); if(p){ var td2 = todayKey(); p.pauses = (p.pauses || []).filter(function(x){ return x.to; }); p.pauses.push({from:td2, to:null}); if(p.since > td2) p.since = td2; renderSettingsList(); } break; }
       case 'resume': { var q = draftHabit(hid); if(q){ var td3 = todayKey(); q.pauses = (q.pauses || []).map(function(x){ return x.to ? x : {from:x.from, to:td3}; }).filter(function(x){ return x.from < x.to; }); renderSettingsList(); } break; }
+      default: if(act && act.indexOf('sk-') === 0) stackAct(act, t); break; // habit stacks: the Today card and its builder sheet (features/stacks.js)
     }
   });
   $('#btn-settings').addEventListener('click', function(){ openSettings(); renderDataBox(); });
@@ -226,6 +228,7 @@ recompute();
 bind();
 bindCoach();
 bindPhotos();
+bindStacks();
 gymInit();
 render();
 /* the boot screen stays exactly until the first render is on screen, then fades (no fixed timer) */
