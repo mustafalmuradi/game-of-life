@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/today.css">
 <link rel="stylesheet" href="css/salah.css">
 <link rel="stylesheet" href="css/winddown.css">
+<link rel="stylesheet" href="css/stacks.css">
 <link rel="stylesheet" href="css/gym.css">
 <link rel="stylesheet" href="css/calendar.css">
 <link rel="stylesheet" href="css/progress.css">
@@ -65,6 +66,7 @@
       <div class="card cal-card" id="cal" hidden></div>
       <div class="card habits" id="habits"></div>
       <div class="card wind-card" id="wind" hidden></div>
+      <div class="card stacks-card" id="stacks" hidden></div>
       <div class="card tasks-card" id="tasks"></div>
       <p class="sync" id="sync"></p>
     </section>
@@ -225,6 +227,14 @@
     <div class="grip"></div>
     <div class="sheet-head"><h3 id="tk-h">Task</h3><span class="muted small">No XP · pure data</span></div>
     <form id="tk-form" class="lift-form" novalidate autocomplete="off"></form>
+  </div>
+</div>
+
+<div class="sheet-back" id="stack-sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sk-h">
+    <div class="grip"></div>
+    <div class="sheet-head"><h3 id="sk-h">New stack</h3><span class="muted small">No XP · one streak per chain</span></div>
+    <form id="sk-form" class="sk-form" novalidate autocomplete="off"></form>
   </div>
 </div>
 

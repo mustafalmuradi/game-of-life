@@ -3,6 +3,34 @@
 What changed in the app, newest first. Started Nov 26 2026; for anything earlier, read `git log` and the dated
 sections of `README.md`.
 
+## 2026-12-05 · Habit stacks
+
+A new card on Today for habit stacking: hang a habit or an action on something he already does. Guide: `README.md`,
+"Habit stacks". Live as artifact version `1796495138-cea3`.
+
+### Added
+
+- **Stacks.** A chain starts with an anchor (a tracked habit or any typed action) and each link after it is either
+  **While** (same time, same step) or **After** (the next step). Up to 12 stacks of 8 links, kept in `settings.stacks`.
+- **The Habit stacks card** on Today, under the wind-down card: each chain on a numbered rail, the next open step lit,
+  a done count, and a streak flame for days in a row the whole chain was held.
+- **One-tap check-off.** A habit in a chain is the habit itself (same check, XP and streak as its row). A typed action
+  gets its own check, stored on the day as `m.stk`. A While step with two things open has a **Check both** button.
+- **The builder sheet.** Habit chips or a text field for the anchor and for every link, a While/After switch, a pill
+  on each link to flip it, remove, optional name, delete with a second tap and Undo.
+- **Coach** can read the chains (`habitStacks`). It cannot build or check them.
+
+### Not changed
+
+- XP, belts, sweeps and every existing streak. Stacks pay nothing.
+- No stack is created for him: the card starts with a Build button.
+
+### Tests
+
+- New `test/stacks.mjs` (in `npm test`). Harness baseline re-recorded: the only difference in all 105 steps is the new
+  card in the Today view. In this sandbox `header-fit` skipped itself (web fonts are blocked here); the header was
+  not touched.
+
 ## 2026-12-04 · Light eating days
 
 Eat enough used to hold every day to one number. Now a day can be marked a light eating day and is held to a

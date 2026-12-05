@@ -22,7 +22,7 @@ The architecture plan lives in the Claude doc "Game of Life v3 Architecture".
 | Layer | Files | Rule |
 | --- | --- | --- |
 | `app.js` | events + boot | The composition root. The only file that imports everything. |
-| `features/` | `today`, `salah`, `winddown`, `calendar`, `tasks`, `progress`, `lifts`, `gym`, `body`, `photos`, `build`, `coach` | One file per tab or card. Each tab calls `registerTab()` when it loads and keeps its own UI flags behind small exported actions. |
+| `features/` | `today`, `stacks`, `salah`, `winddown`, `calendar`, `tasks`, `progress`, `lifts`, `gym`, `body`, `photos`, `build`, `coach` | One file per tab or card. Each tab calls `registerTab()` when it loads and keeps its own UI flags behind small exported actions. |
 | `core/` | `config`, `utils`, `state`, `xp`, `strength`, `salah`, `stats`, `store`, `effects`, `svg`, `art`, `render`, `sheets` | Shared by every tab, imports nothing above it. `store.js` is the only file that talks to the database, with one exception: `features/photos.js` reads and writes its own `photos` collection and the asset store (see "Progress photos"). |
 
 `npm run check` prints the cascade proof and the line-by-line difference between
@@ -42,6 +42,7 @@ node test/salah.mjs   # the prayer-time engine against reference values
 node test/theme-flip.mjs   # the header light/dark button (part of npm test)
 node test/ambient-charge.mjs   # the backdrop's charge and the ring (part of npm test)
 node test/light-eat.mjs    # light eating days: scoring, weekly cap, review, Coach, the Today button (part of npm test)
+node test/stacks.mjs       # habit stacks: build, While/After, check-off, Check both, streak, edit, delete (part of npm test)
 node test/header-fit.mjs   # the header at every width, real fonts (part of npm test; see "Header fit")
 ```
 
@@ -86,6 +87,40 @@ Two calorie targets instead of one. `targets.cal` (3,274) is a normal day; `targ
 - **Off switch.** `lightEatPerWeek: 0` (or a `calLight` that is not under `cal`) turns the feature off: marks are ignored and every day is a `cal` day. `set_targets` refuses a `calLight` at or over `cal`.
 - **Not changed:** XP, streaks, the one Life happens pass a week on Eat enough, and the protein target.
 - Test: `test/light-eat.mjs`.
+
+## Habit stacks (Today card, Dec 5 2026)
+
+Habit stacking: hang a habit or an action on something he already does, so the old one triggers the new one. A stack is
+a chain. The first node is the **anchor**; every later node hangs off the node before it, either **While** (at the same
+time, so it shares that node's step) or **After** (right after, so it opens the next step). No XP: a stack only has a streak.
+
+- **Where it lives.** `settings.stacks` in the settings doc (the field is absent until he builds one), normalised by
+  `normalizeStack()` in `core/state.js`: `{id, name, since, createdAt, nodes:[{id, t, ref | label, mode, since}]}`.
+  `t: 'habit'` + `ref` = a tracked habit; `t: 'act'` + `label` = a plain action (brush teeth, make coffee).
+  `mode` is `null` on the anchor, else `'while'` or `'after'`. Limits: `STACK_MAX` 12 stacks, `STACK_NODES_MAX` 8 nodes.
+- **A habit node is the habit.** Its check calls `toggleHabit()`: same XP, same streak, same sweep, and the Today
+  habit row and the chain always agree. A resting habit (rest day, light day, pass, Medical Rest) shows as "Rest day",
+  cannot be tapped from the chain, and counts as held.
+- **An action's check** lives on the day doc as `m.stk[nodeId] = timestamp` (removed when unchecked, so no empty object
+  is left behind). The check-in sheet clones `m`, so it survives a check-in edit. It never touches XP.
+- **Check both.** A While step with two or more open nodes offers one button that checks all of them in one write
+  (`stackCheckStep`).
+- **Streak** (`stackStreak`): days in a row every live node was held, ending today, or yesterday while today is still
+  open. `since` on the stack and on each node keeps it honest: it never reaches back before the stack was built, and a
+  link added later does not rewrite the days before it. A node whose habit is paused or gone is left out for that day.
+- **The card** (`#stacks`, after the wind-down card) shows each chain on a numbered rail with the next open step lit.
+  Hidden on future days, like the habit checks. Past days can be checked.
+- **The builder** (`#stack-sheet`): pick the anchor (a habit chip, or type any action), pick While or After, pick or
+  type what to hang on it, repeat. Each link has a pill that flips While/After and an x. Return in the text field adds
+  the link and keeps the sheet open; Save adds anything still typed, then saves. Typing a tracked habit's exact name
+  uses that habit. Delete takes two taps and the toast has Undo.
+- **Coach:** reads them (`habitStacks` in the live data: name, chain, done today, streak). It has no tool that builds,
+  edits or checks one, and its rules say so. `m.stk` is left out of its day summary.
+- **Not built:** XP or combo bonuses, calendar events, reordering links (remove and re-add), a Coach tool, a CSV column
+  (`data.json` carries both `settings.stacks` and the day marks).
+- **Old open pages.** A page still running the version before this one drops `stacks` if it saves settings (the same
+  is true of any settings field added later). Open pages update on their own; nothing to do unless a stack vanishes.
+- Code: `features/stacks.js`, `css/stacks.css`. Test: `test/stacks.mjs` (in `npm test`).
 
 ## Progress photos (Body section, Nov 29 2026)
 
