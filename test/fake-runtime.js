@@ -83,7 +83,7 @@
   var db = Object.freeze({ doc: function (p) { return docRef(p); }, collection: function (p) { return colRef(p); } });
   var user = Object.freeze({
     id: function () { return later(function () { return 'u_test'; }); },
-    me: function () { return later(function () { return { id: 'u_test', name: 'Moose' }; }); },
+    me: function () { return later(function () { return { id: 'u_test', name: 'Mustafa' }; }); },
     isOwner: function () { return later(function () { return true; }); },
     canEdit: function () { return later(function () { return true; }); }
   });

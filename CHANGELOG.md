@@ -3,6 +3,23 @@
 What changed in the app, newest first. Started Nov 26 2026; for anything earlier, read `git log` and the dated
 sections of `README.md`.
 
+## 2026-12-05 · Repo cleanup: tests run on GitHub, the old nickname is gone
+
+After a review of the repo. Nothing a user can see changed.
+
+### Added
+
+- **Tests on GitHub.** `.github/workflows/tests.yml` runs the whole suite on every pull request and every push to
+  `main`. Guide: `README.md`, "Tests on GitHub".
+
+### Changed
+
+- **The old nickname is out of the code.** The three power-rank identifiers in `src/` and `legacy/` are now
+  `POWER_RANKS`, `powerRank` and `powerStage`; the test runtime's user is "Mustafa"; the scenario's sample link uses
+  the real repo name. With only the identifiers renamed the harness matched the old baseline 105 of 105, so nothing
+  behaves differently. The baseline was then re-recorded for the sample link (it is typed into the Build sheet).
+  Live as artifact version `1796497579-6caf`.
+
 ## 2026-12-05 · "Want to make it easier?" (habit stacking on the habit row)
 
 Slide a habit to the right and tie it to something he already does. Guide: `README.md`, "Want to make it easier?".

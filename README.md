@@ -13,6 +13,7 @@ and write the tracker through tools.
 | `art/` | How the art was made: the manifest of every picture (prompt, Higgsfield job, settings), the generation and build scripts, and `gallery.html`, a page showing every emblem in every state. Not published with the app. |
 | `docs/` | `ASSETS.md` (the art: what ships, how the page uses it, how to add more) and `APP-RELEASE.md` (what has to change before this ships as an app). `CHANGELOG.md` sits at the root. |
 | `test/` | The golden-master regression harness (see below), plus `salah.mjs` (prayer-time engine against reference values), `stale-cache.mjs`, and one file per feature that needs its own walk (`theme-flip.mjs`, `header-fit.mjs`, `ambient-charge.mjs`, `hq-reorder.mjs` and the others in `npm test`). |
+| `.github/workflows/tests.yml` | Runs the whole suite on every pull request and on every push to `main` (see "Tests on GitHub"). |
 | `tools/` | `publish-prep.py` builds `dist/` for the artifact (`npm run dist`). The split scripts (`split-*.py`, `check-cascade.py`, `reassemble-js.py`) are the one-off migration from `legacy/` and are kept for the record. |
 
 The architecture plan lives in the Claude doc "Game of Life v3 Architecture".
@@ -58,6 +59,14 @@ every tab with a pixel diff. Output lands in `test/out/`.
 Workflow for a change: build, `npm test` (expect DIFF only where you changed
 things, no ERROR and no console lines), read the diffs, then
 `npm run test:record` and commit `hashes.json` with the change.
+
+## Tests on GitHub (Dec 5 2026)
+
+`.github/workflows/tests.yml` runs on every pull request and on every push to `main`: `npm ci`, Playwright's Chromium,
+`npm test`, then `node test/salah.mjs`. The runner has the web fonts, so `header-fit` really runs there (it skips itself
+in sandboxes that block Google Fonts). `TZ` is America/New_York, the zone the tests assume. The harness compares against
+the committed `test/baseline/hashes.json`; the screenshot comparison skips itself because baseline screenshots are not
+committed. When a run fails, `test/out/` is attached to it as an artifact for 7 days. A red run means: do not merge.
 
 ## Coach and data
 
@@ -157,7 +166,7 @@ Habits, the overall rank, trophies, badges, power forms and lift equipment each 
 
 ## Power levels (Lifts tab)
 
-The strength rank is themed on Dragon Ball Z (names that have to change before a public release: `docs/APP-RELEASE.md`): `MOOSE_RANKS` in `core/strength.js` maps strength level to a form, paced for about a year at ~1,400 XP/week (1 Saiyan Warrior, 4 Kaioken, 9 Super Saiyan, 15 Super Saiyan 2, 22 Super Saiyan 3, 30 Super Saiyan Blue, 40 Ultra Instinct). Each entry's third element lists the levels where its 3 stages start; `mooseStage(L)` returns `{form, stage, next}` for the stage row under the title, the ladder and the level-up toast. Per-lift tiers (`TIERS`, est. 1RM gain): Weighted Gi, Gravity Room +5%, Time Chamber +10%, King Kai's Planet +20%, Over 9,000 +35%. Only labels changed; tier keys (`bronze`…`diamond`) and their colors are unchanged.
+The strength rank is themed on Dragon Ball Z (names that have to change before a public release: `docs/APP-RELEASE.md`): `POWER_RANKS` in `core/strength.js` maps strength level to a form, paced for about a year at ~1,400 XP/week (1 Saiyan Warrior, 4 Kaioken, 9 Super Saiyan, 15 Super Saiyan 2, 22 Super Saiyan 3, 30 Super Saiyan Blue, 40 Ultra Instinct). Each entry's third element lists the levels where its 3 stages start; `powerStage(L)` returns `{form, stage, next}` for the stage row under the title, the ladder and the level-up toast. Per-lift tiers (`TIERS`, est. 1RM gain): Weighted Gi, Gravity Room +5%, Time Chamber +10%, King Kai's Planet +20%, Over 9,000 +35%. Only labels changed; tier keys (`bronze`…`diamond`) and their colors are unchanged.
 
 ## Layout: three sections, two views each (Oct 2026)
 
