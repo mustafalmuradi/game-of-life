@@ -92,7 +92,7 @@ function dayBrief(d){
   if(Array.isArray(m.naps)) m.naps = m.naps.map(function(n){ return (n.start || '') + ' ' + (n.min || 0) + 'min'; });
   if(Array.isArray(m.rawatib)){ out.rawatibDone = rawatibOf(d); out.rawatibLeft = rawatibLeft(d).map(function(x){ return x.k; }); delete m.rawatib; }
   delete m.rawatibAuto;
-  delete m.stk; // habit-stack check marks: the chains are summarised once, in liveData().habitStacks
+  delete m.stk; // "make it easier" check marks: summarised once, in liveData().habitStacks
   if(Object.keys(m).length) out.metrics = m;
   out.done = Object.keys(doc.done || {});
   if(doc.rest && Object.keys(doc.rest).length){ out.rest = {}; Object.keys(doc.rest).forEach(function(h){ out.rest[h] = doc.rest[h] === 'light' || doc.rest[h] === 'life' || doc.rest[h] === 'medical' ? doc.rest[h] : 'rest'; }); }
@@ -1404,7 +1404,7 @@ COACH_RULES += '\n\n' + [
 '- A task pushed 2+ times (timesPushed) is a flag: say so plainly and ask whether it gets done today, dropped, or isn’t really a task.',
 '- Recurring things he does on set weekdays go in task_templates, not as repeated tasks.',
 '- Tasks never feed habits or XP. A task like "train legs" does not check off Train; logging the lift does.',
-'- Habit stacks (habitStacks in the live data): chains he builds on Today that hang a habit or an action on something he already does ("while" = same time, "after" = right after). No XP, one streak per chain. You can read them; you have no tool that builds, edits or checks one, so send him to the Habit stacks card on Today for that. A habit inside a chain is still checked with set_habit.'
+'- Habit stacking (habitStacks in the live data): on Today he slides a habit to the right, taps "Want to make it easier?" and ties the habit to something he already does ("while" = same time, "after" = right after), up to 3 per habit. Each tie is a line under the habit with its own small check, no XP. You can read them; you have no tool that adds, edits or checks one, so send him to slide the habit on Today for that. The habit itself is still checked with set_habit.'
 ].join('\n');
 
 COACH_TOOLS.push({name:'salah', busy:'Salah',

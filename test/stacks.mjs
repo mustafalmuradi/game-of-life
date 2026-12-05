@@ -1,7 +1,8 @@
-// Habit stacks (Dec 2026): the Today card and the builder sheet.
-// Checks: the empty state, building a chain (habit anchor + typed action, While and After), one settings write per save,
-// check-off (an action writes m.stk on the day doc, a habit node is the habit's own check), "Check both" on a While step,
-// the streak across days, edit / flip / remove, the saved chain surviving a reload, delete with Undo, and future days.
+// "Want to make it easier?" (habit stacking on the habit row, Dec 2026).
+// Checks: sliding a habit right (mouse and touch) uncovers the button, a slide never checks the habit under it, an up-down
+// drag is not a slide, a tap elsewhere closes it, the keyboard reaches it; the sheet (While / After, Return adds, three at
+// most, flip, remove), one settings write per save, the line under the habit with its own check (m.stk on the day doc,
+// the habit untouched), a reload, stacks saved by the first version of this feature, removing the last tie, future days.
 // Run: node test/stacks.mjs
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -52,156 +53,152 @@ async function open(cloud) {
 }
 const writes = (page, p) => page.evaluate((x) => window.__fake.log.filter((e) => e.op === 'set' && e.path === x).map((e) => e.body), p);
 const settle = (page) => page.waitForTimeout(650); // the day queue flushes after 400 ms
-const habitDone = (page, id) => page.locator(`#habits [data-act="toggle"][data-h="${id}"]`).getAttribute('aria-pressed').then((v) => v === 'true');
-const nodeNames = (page) => page.$$eval('#stacks .sk-node .sk-txt b', (els) => els.map((e) => e.textContent));
-const count = (page) => page.locator('#stacks .sk-count').first().textContent();
-
-// a clean slate for today: nothing logged yet, so every check below is a real change
+const row = (page, id) => page.locator(`#habits .habit[data-hid="${id}"]`);
+const habitDone = (page, id) => row(page, id).locator('[data-act="toggle"]').getAttribute('aria-pressed').then((v) => v === 'true');
+const shifted = async (page, id) => Math.round(await row(page, id).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41));
+const lines = (page, id) => row(page, id).locator('.hstk-li').evaluateAll((els) => els.map((e) => e.querySelector('.hstk-mode').textContent + ' ' + e.querySelector('.hstk-what').textContent + (e.classList.contains('is-done') ? ' [x]' : '')));
+async function slide(page, id, dx, opts = {}) {
+  const el = row(page, id); await el.scrollIntoViewIfNeeded();
+  const bb = await el.boundingBox(), x = bb.x + (opts.from || 40), y = bb.y + bb.height / 2, dy = opts.dy || 0; // starts on the round check on purpose
+  if (opts.touch) {
+    await el.dispatchEvent('pointerdown', { pointerId: 5, pointerType: 'touch', clientX: x, clientY: y, button: 0, isPrimary: true, bubbles: true });
+    for (let i = 1; i <= 8; i++) await page.evaluate(([cx, cy]) => window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 5, pointerType: 'touch', clientX: cx, clientY: cy, isPrimary: true })), [x + dx * i / 8, y + dy * i / 8]);
+    await page.evaluate(([cx, cy]) => window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 5, pointerType: 'touch', clientX: cx, clientY: cy, isPrimary: true })), [x + dx, y + dy]);
+  } else {
+    await page.mouse.move(x, y); await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(x + dx * i / 8, y + dy * i / 8);
+    await page.mouse.up();
+  }
+  await page.waitForTimeout(420); // the snap
+}
 const fresh = (c) => { delete c.days[TODAY]; };
 
-// 1) empty state, build a While chain, check it off, edit it, reload, delete
+// 1) the slide, the sheet, the line and its check
 let saved;
 {
   const { ctx, page, errs } = await open(cloudFixture(fresh));
-  ok(await page.locator('#stacks').isVisible(), 'the stacks card should show on Today');
-  ok(await page.locator('#stacks [data-act="sk-new"]').count() === 1 && (await page.locator('#stacks .sk').count()) === 0, 'empty state: one Build button, no chains');
-  const before = (await writes(page, BASE)).length;
+  ok(await page.locator('#stacks').count() === 0, 'there is no separate stacks card any more');
+  ok(await row(page, 'read').locator('.hsw').count() === 1 && (await shifted(page, 'read')) === 0, 'every habit row carries the hidden button and starts closed');
+  ok((await row(page, 'read').locator('.hsw').textContent()) === 'Want to make it easier?', 'button wording');
+  // an up-down drag is a scroll, not a slide
+  await slide(page, 'read', 20, { dy: 90 });
+  ok((await shifted(page, 'read')) === 0, 'a mostly vertical drag must not open the row');
+  // a short slide snaps back
+  await slide(page, 'read', 40);
+  ok((await shifted(page, 'read')) === 0, 'a short slide snaps back');
+  // a real slide, started on the check itself: the row opens and the habit is NOT checked
+  await slide(page, 'read', 150);
+  ok((await shifted(page, 'read')) === 176, 'a slide to the right opens the row: ' + await shifted(page, 'read'));
+  ok(!(await habitDone(page, 'read')), 'sliding must not check the habit under the finger');
+  // a tap on another row closes it (and still does its own job)
+  await row(page, 'meditate').locator('[data-act="toggle"]').click(); await settle(page);
+  ok((await shifted(page, 'read')) === 0 && await habitDone(page, 'meditate'), 'a tap elsewhere closes the open row');
+  await row(page, 'meditate').locator('[data-act="toggle"]').click(); await settle(page);
+  // open again, tap the open row itself: closes, checks nothing
+  await slide(page, 'read', 150);
+  await row(page, 'read').locator('h3').click(); await page.waitForTimeout(350);
+  ok((await shifted(page, 'read')) === 0 && !(await habitDone(page, 'read')), 'a tap on the open row closes it and does nothing else');
+  // slide back left closes
+  await slide(page, 'read', 150); await slide(page, 'read', -150, { from: 220 });
+  ok((await shifted(page, 'read')) === 0, 'sliding back left closes it');
 
-  await page.click('#stacks [data-act="sk-new"]');
-  ok(await page.locator('#stack-sheet').isVisible(), 'the builder sheet should open');
-  ok(await page.locator('#sk-form .sk-seg').count() === 0, 'no While/After choice before there is an anchor');
-  await page.click('#sk-form [data-act="sk-pick"][data-ref="read"]');
-  ok(await page.locator('#sk-form .sk-drow').count() === 1 && (await page.locator('#sk-form .sk-drow .sk-tag').textContent()) === 'Anchor', 'the first pick is the anchor');
-  ok(await page.locator('#sk-form [data-act="sk-pick"][data-ref="read"]').count() === 0, 'a habit already in the chain is not offered again');
-  // saving with only an anchor must not write anything
+  // the button opens the sheet for that habit
+  const before = (await writes(page, BASE)).length;
+  await slide(page, 'read', 150);
+  await row(page, 'read').locator('.hsw').click();
+  ok(await page.locator('#stack-sheet').isVisible() && (await page.locator('#sk-sub').textContent()) === 'Read', 'the sheet opens for Read');
+  ok((await shifted(page, 'read')) === 0, 'opening the sheet puts the row back');
   await page.click('#sk-form button[type="submit"]');
-  ok(await page.locator('#stack-sheet').isVisible() && (await writes(page, BASE)).length === before, 'an anchor alone is not a stack');
-  await page.click('#sk-form [data-act="sk-mode"][data-v="while"]');
-  await page.fill('#sk-custom', 'Brush teeth');
-  await page.press('#sk-custom', 'Enter'); // Return adds the link and keeps the sheet open
-  ok(await page.locator('#stack-sheet').isVisible(), 'Return in the action field should add, not save');
-  ok(await page.locator('#sk-form .sk-drow').count() === 2, 'the typed action joins the chain');
-  ok((await page.locator('#sk-form .sk-drow').nth(1).locator('small').textContent()) === 'Same time as Read', 'link line: ' + await page.locator('#sk-form .sk-drow').nth(1).locator('small').textContent());
-  await page.fill('#sk-custom', 'brush teeth'); await page.click('#sk-form [data-act="sk-add"]');
-  ok(await page.locator('#sk-form .sk-drow').count() === 2, 'the same action twice is refused');
-  await page.fill('#sk-custom', '');
-  await page.fill('#sk-name', 'Morning');
+  ok(await page.locator('#stack-sheet').isVisible() && (await writes(page, BASE)).length === before, 'Save with nothing typed writes nothing');
+  await page.fill('#sk-custom', 'Morning coffee'); await page.press('#sk-custom', 'Enter');
+  ok(await page.locator('#stack-sheet').isVisible() && await page.locator('#sk-form .sk-drow').count() === 1, 'Return adds the line and keeps the sheet open');
+  ok((await page.locator('#sk-form .sk-flip').textContent()) === 'While', 'While is the default');
+  await page.fill('#sk-custom', 'morning coffee'); await page.click('#sk-form [data-act="sk-add"]');
+  ok(await page.locator('#sk-form .sk-drow').count() === 1, 'the same thing twice is refused');
+  await page.click('#sk-form [data-act="sk-mode"][data-v="after"]');
+  await page.fill('#sk-custom', 'Fajr'); await page.click('#sk-form [data-act="sk-add"]');
+  await page.fill('#sk-custom', 'Lunch');           // left typed: Save adds it
   await page.click('#sk-form button[type="submit"]'); await page.waitForTimeout(300);
   ok(!(await page.locator('#stack-sheet').isVisible()), 'Save closes the sheet');
   let w = await writes(page, BASE);
-  ok(w.length === before + 1, 'Save should write settings once, wrote ' + (w.length - before));
-  saved = w.at(-1) && w.at(-1).stacks;
-  ok(Array.isArray(saved) && saved.length === 1 && saved[0].nodes.length === 2, 'saved stacks: ' + JSON.stringify(saved));
-  const [a, t] = saved ? saved[0].nodes : [{}, {}];
-  ok(a.t === 'habit' && a.ref === 'read' && a.mode === null && t.t === 'act' && t.label === 'Brush teeth' && t.mode === 'while', 'node shapes: ' + JSON.stringify(saved && saved[0].nodes));
-  ok(saved && saved[0].since === TODAY && a.since === TODAY && saved[0].name === 'Morning', 'since / name: ' + JSON.stringify(saved && saved[0]));
+  ok(w.length === before + 1, 'Save writes settings once, wrote ' + (w.length - before));
+  saved = w.at(-1).stacks;
+  ok(Array.isArray(saved) && saved.length === 1 && saved[0].nodes.length === 4, 'saved: ' + JSON.stringify(saved));
+  const ns = saved ? saved[0].nodes : [];
+  ok(ns[0].t === 'habit' && ns[0].ref === 'read' && ns[0].mode === null && ns[1].label === 'Morning coffee' && ns[1].mode === 'while' && ns[2].label === 'Fajr' && ns[2].mode === 'after' && ns[3].label === 'Lunch' && ns[3].mode === 'after' && ns.slice(1).every((n) => n.t === 'act' && n.since === TODAY), 'node shapes: ' + JSON.stringify(ns));
+  ok(JSON.stringify(await lines(page, 'read')) === JSON.stringify(['While Morning coffee', 'After Fajr', 'After Lunch']), 'lines under Read: ' + (await lines(page, 'read')).join(' | '));
+  ok(await row(page, 'meditate').locator('.hstk-li').count() === 0, 'other habits have no lines');
 
-  // the card: one step holding both nodes
-  ok(JSON.stringify(await nodeNames(page)) === JSON.stringify(['Read', 'Brush teeth']), 'card nodes: ' + (await nodeNames(page)).join(','));
-  ok(await page.locator('#stacks .sk-step').count() === 1 && await page.locator('#stacks .sk-join').count() === 1, 'a While pair shares one step');
-  ok((await count(page)) === '0/2', 'count before: ' + await count(page));
-  ok(await page.locator('#stacks [data-act="sk-step"]').count() === 1, 'two open nodes in one step: Check both is offered');
-
-  // the action: one tap writes m.stk on the day doc
-  await page.locator('#stacks .sk-node').nth(1).locator('.sk-check').click(); await settle(page);
+  // a line's check: its own mark on the day doc, the habit untouched, no XP
+  const xp = await page.locator('#day .xp-big').textContent();
+  await row(page, 'read').locator('.hstk-li').nth(0).click(); await settle(page);
   let dw = await writes(page, BASE + '/days/' + TODAY);
-  ok(dw.length && dw.at(-1).m && dw.at(-1).m.stk && dw.at(-1).m.stk[t.id] > 0, 'action check should land in m.stk: ' + JSON.stringify(dw.at(-1)));
-  ok((await count(page)) === '1/2' && await page.locator('#stacks [data-act="sk-step"]').count() === 0, 'one left: no Check both');
-  ok(!(await habitDone(page, 'read')), 'checking the action must not check the habit');
-  const xpBefore = await page.locator('#day .xp-big').textContent();
-
-  // the habit node is the habit: same check on both cards, XP paid once
-  await page.locator('#stacks .sk-node').nth(0).locator('.sk-check').click(); await settle(page);
-  ok(await habitDone(page, 'read'), 'the habit node should check Read on the habits card');
-  dw = await writes(page, BASE + '/days/' + TODAY);
-  ok(dw.at(-1).done && dw.at(-1).done.read > 0 && dw.at(-1).m.stk[t.id] > 0, 'day doc after both: ' + JSON.stringify(dw.at(-1)));
-  ok((await page.locator('#day .xp-big').textContent()) !== xpBefore, 'checking the habit through the chain pays its XP');
-  ok(await page.locator('#stacks .sk.is-done').count() === 1 && (await count(page)) === '2/2', 'chain complete');
-  ok((await page.locator('#stacks .sk .streak').textContent()) === '1d', 'streak after the first full day: ' + await page.locator('#stacks .sk .streak').textContent().catch(() => 'none'));
-
-  // unchecking from the habits card shows on the chain
-  await page.click('#habits [data-act="toggle"][data-h="read"]'); await settle(page);
-  ok((await count(page)) === '1/2' && await page.locator('#stacks .sk.is-done').count() === 0 && await page.locator('#stacks .sk .streak').count() === 0, 'unchecking the habit reopens the chain');
-  // uncheck the action too, then Check both in one tap
-  await page.locator('#stacks .sk-node').nth(1).locator('.sk-check').click(); await settle(page);
+  ok(dw.length && dw.at(-1).m && dw.at(-1).m.stk && dw.at(-1).m.stk[ns[1].id] > 0, 'the check lands in m.stk: ' + JSON.stringify(dw.at(-1)));
+  ok((await lines(page, 'read'))[0] === 'While Morning coffee [x]' && !(await habitDone(page, 'read')), 'the line is checked, the habit is not');
+  ok((await page.locator('#day .xp-big').textContent()) === xp, 'a line pays no XP');
+  await row(page, 'read').locator('[data-act="toggle"]').click(); await settle(page);
+  ok(await habitDone(page, 'read') && (await lines(page, 'read'))[0].endsWith('[x]'), 'checking the habit leaves the line alone');
+  await row(page, 'read').locator('[data-act="toggle"]').click(); await settle(page);
+  await row(page, 'read').locator('.hstk-li').nth(0).click(); await settle(page);
   const last = await page.evaluate((x) => window.__fake.log.filter((e) => e.path === x).at(-1), BASE + '/days/' + TODAY);
-  ok(last && (last.op === 'delete' || !(last.body && last.body.m && last.body.m.stk)), 'an unchecked action leaves no m.stk behind (an empty day is deleted): ' + JSON.stringify(last));
-  const nDay = (await page.evaluate((x) => window.__fake.log.filter((e) => e.path === x).length, BASE + '/days/' + TODAY));
-  await page.click('#stacks [data-act="sk-step"]'); await settle(page);
-  ok(await page.locator('#stacks .sk.is-done').count() === 1 && await habitDone(page, 'read'), 'Check both completes the step');
-  ok((await page.evaluate((x) => window.__fake.log.filter((e) => e.path === x).length, BASE + '/days/' + TODAY)) === nDay + 1, 'Check both is one write');
+  ok(last && (last.op === 'delete' || !(last.body && last.body.m && last.body.m.stk)), 'unchecking leaves no m.stk behind: ' + JSON.stringify(last));
 
-  // edit: add an After link, flip it, flip it back
-  await page.click('#stacks [data-act="sk-edit"]');
-  ok((await page.locator('#sk-name').inputValue()) === 'Morning' && await page.locator('#sk-form .sk-drow').count() === 2, 'Edit opens the saved chain');
-  await page.click('#sk-form [data-act="sk-pick"][data-ref="meditate"]'); // After is the default link
-  await page.locator('#sk-form .sk-drow').nth(2).locator('[data-act="sk-flip"]').click();
-  ok((await page.locator('#sk-form .sk-drow').nth(2).locator('.sk-flip').textContent()) === 'While', 'the pill flips After to While');
-  await page.locator('#sk-form .sk-drow').nth(2).locator('[data-act="sk-flip"]').click();
+  // three is the limit; flip and remove in the sheet
+  await slide(page, 'read', 150, { touch: true });
+  ok((await shifted(page, 'read')) === 176, 'a touch slide opens the row too: ' + await shifted(page, 'read'));
+  await row(page, 'read').locator('.hsw').click();
+  ok(await page.locator('#sk-form .sk-drow').count() === 3 && await page.locator('#sk-custom').count() === 0, 'at three the add field is gone');
+  await page.locator('#sk-form .sk-drow').nth(0).locator('.sk-flip').click();
+  await page.locator('#sk-form .sk-drow').nth(2).locator('.sk-x').click();
   await page.click('#sk-form button[type="submit"]'); await page.waitForTimeout(300);
   w = await writes(page, BASE); saved = w.at(-1).stacks;
-  ok(saved[0].nodes.length === 3 && saved[0].nodes[2].mode === 'after' && saved[0].nodes[2].ref === 'meditate' && saved[0].nodes[0].id === a.id, 'edited chain: ' + JSON.stringify(saved[0].nodes));
-  ok(await page.locator('#stacks .sk-step').count() === 2 && await page.locator('#stacks .sk-link').count() === 1, 'an After link opens step 2');
-  ok(await page.locator('#stacks .sk-step.is-next').count() === 1 && (await page.locator('#stacks .sk-step.is-next .sk-num').textContent()) === '2', 'step 2 is next');
-  ok((await count(page)) === '2/3' && await page.locator('#stacks .sk.is-done').count() === 0, 'a new link reopens today');
+  ok(saved[0].nodes.length === 3 && saved[0].nodes[1].mode === 'after' && saved[0].nodes[1].id === ns[1].id && saved[0].id, 'flip + remove saved: ' + JSON.stringify(saved[0].nodes));
+  ok(JSON.stringify(await lines(page, 'read')) === JSON.stringify(['After Morning coffee', 'After Fajr']), 'lines after the edit: ' + (await lines(page, 'read')).join(' | '));
 
-  // a future day: the card steps aside, like the habit checks
+  // keyboard: Tab to the hidden button slides the row; Enter opens the sheet
+  await row(page, 'read').locator('.hsw').focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); await page.waitForTimeout(400);
+  ok((await shifted(page, 'read')) === 176, 'keyboard focus on the button slides the row open: ' + await shifted(page, 'read'));
+  await page.keyboard.press('Enter');
+  ok(await page.locator('#stack-sheet').isVisible(), 'Enter on the button opens the sheet');
+  await page.keyboard.press('Escape');
+
+  // a future day: no button, no lines
   await page.click('[data-act="month-open"]'); await page.click('[data-act="mv-day"][data-d="2026-10-09"]').catch(() => fails.push('could not open a future day'));
-  ok(!(await page.locator('#stacks').isVisible()), 'future days hide the stacks card');
+  ok(await page.locator('#habits .hsw').count() === 0 && await page.locator('#habits .hstk-li').count() === 0, 'future days have no slide and no lines');
   await page.click('[data-act="go-today"]');
-  ok(await page.locator('#stacks').isVisible(), 'back on today the card returns');
   ok(!errs.length, 'page errors: ' + errs.join(' | '));
   await ctx.close();
 }
 
-// 2) reload with the saved chain: it survives, and a streak counts back over full days only as far as the chain goes
+// 2) a reload keeps them; stacks saved by the first version (anchor habit + typed action) show as lines; the last tie removed deletes the field
 {
-  const sk = JSON.parse(JSON.stringify(saved[0])); sk.since = DAY2; sk.nodes.forEach((n) => { n.since = DAY2; });
-  const act = sk.nodes[1].id;
   const { ctx, page, errs } = await open(cloudFixture((c) => {
-    c.settings.stacks = [sk];
-    delete c.days[TODAY];
-    for (const d of [YDAY, DAY2]) { c.days[d] = c.days[d] || { date: d, done: {}, extras: {} }; c.days[d].done.read = 1; c.days[d].done.meditate = 1; c.days[d].m = Object.assign({}, c.days[d].m, { stk: { [act]: 1 } }); }
-    const d3 = '2026-10-04'; c.days[d3] = c.days[d3] || { date: d3, done: {}, extras: {} }; c.days[d3].done.read = 1; c.days[d3].done.meditate = 1; c.days[d3].m = Object.assign({}, c.days[d3].m, { stk: { [act]: 1 } }); // before `since`: must not count
+    fresh(c);
+    c.settings.stacks = [
+      { createdAt: 1, id: 'skA', name: 'Read stack', since: YDAY, nodes: [{ id: 'nA0', mode: null, ref: 'read', since: YDAY, t: 'habit' }, { id: 'nA1', label: 'Shower', mode: 'while', since: YDAY, t: 'act' }] },
+      { createdAt: 2, id: 'skB', name: '', since: TODAY, nodes: [{ id: 'nB0', mode: null, ref: 'meditate', since: TODAY, t: 'habit' }, { id: 'nB1', label: 'Driving anywhere, keep it on finger', mode: 'while', since: TODAY, t: 'act' }] }];
+    c.days[YDAY] = c.days[YDAY] || { date: YDAY, done: {}, extras: {} }; c.days[YDAY].m = Object.assign({}, c.days[YDAY].m, { stk: { nA1: 1 } });
   }));
-  ok(JSON.stringify(await nodeNames(page)) === JSON.stringify(['Read', 'Brush teeth', 'Meditate']), 'the chain survives a reload: ' + (await nodeNames(page)).join(','));
-  ok((await page.locator('#stacks .sk .streak').textContent().catch(() => '')) === '2d', 'streak holds from yesterday while today is open, and stops at the day it was built: ' + await page.locator('#stacks .sk .streak').textContent().catch(() => 'none'));
-  for (const i of [0, 1, 2]) { await page.locator('#stacks .sk-node').nth(i).locator('.sk-check').click(); await settle(page); }
-  ok((await page.locator('#stacks .sk .streak').textContent().catch(() => '')) === '3d', 'finishing today extends it: ' + await page.locator('#stacks .sk .streak').textContent().catch(() => 'none'));
-  // yesterday: a past day shows its own state
-  await page.click(`#week .wday[data-d="${YDAY}"]`).catch(() => {});
-  // delete: two taps, then Undo
-  await page.click('[data-act="go-today"]').catch(() => {});
+  ok(JSON.stringify(await lines(page, 'read')) === JSON.stringify(['While Shower']), 'first-version stack shows under its habit: ' + (await lines(page, 'read')).join(' | '));
+  ok(JSON.stringify(await lines(page, 'meditate')) === JSON.stringify(['While Driving anywhere, keep it on finger']), 'second one too: ' + (await lines(page, 'meditate')).join(' | '));
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'a long line must not widen the page');
+  // yesterday shows yesterday's check; a tie added today is not on yesterday
+  await page.click(`#week .wday[data-d="${YDAY}"]`).catch(() => {}); await page.click(`[data-act="mv-day"][data-d="${YDAY}"]`).catch(() => {}); await page.waitForTimeout(200);
+  ok(JSON.stringify(await lines(page, 'read')) === JSON.stringify(['While Shower [x]']) && (await lines(page, 'meditate')).length === 0, 'a past day shows its own state: ' + (await lines(page, 'read')).join('|') + ' / ' + (await lines(page, 'meditate')).join('|'));
+  await page.click('[data-act="go-today"]');
   const before = (await writes(page, BASE)).length;
-  await page.click('#stacks [data-act="sk-edit"]');
-  await page.click('#sk-form [data-act="sk-delete"]');
-  ok(await page.locator('#stack-sheet').isVisible() && (await writes(page, BASE)).length === before, 'the first Delete tap only arms it');
-  await page.click('#sk-form [data-act="sk-delete"]'); await page.waitForTimeout(300);
-  let w = await writes(page, BASE);
-  ok(w.length === before + 1 && w.at(-1).stacks === undefined, 'deleting the last stack removes the field: ' + JSON.stringify(w.at(-1) && w.at(-1).stacks));
-  ok(await page.locator('#stacks .sk').count() === 0 && await page.locator('#stacks .sk-empty').count() === 1, 'back to the empty state');
-  await page.click('.toast button'); await page.waitForTimeout(300);
-  w = await writes(page, BASE);
-  ok(w.at(-1).stacks && w.at(-1).stacks.length === 1 && await page.locator('#stacks .sk').count() === 1, 'Undo brings the stack back');
-  ok(!errs.length, 'page errors: ' + errs.join(' | '));
-  await ctx.close();
-}
-
-// 3) a chain whose habit is resting: the node shows the rest, cannot be tapped, and still counts as held
-{
-  const { ctx, page, errs } = await open(cloudFixture((c) => {
-    c.settings.stacks = [{ id: 'skr', name: '', since: TODAY, createdAt: 1, nodes: [{ id: 'n1', t: 'habit', ref: 'workout', mode: null, since: TODAY }, { id: 'n2', t: 'act', label: 'Stretch', mode: 'after', since: TODAY }] }];
-    c.days[TODAY] = { date: TODAY, done: {}, extras: {}, rest: { workout: 1 } };
-  }));
-  ok((await page.locator('#stacks .sk-top h3').textContent()) === 'Train stack', 'an unnamed stack takes its anchor name: ' + await page.locator('#stacks .sk-top h3').textContent());
-  ok(await page.locator('#stacks .sk-node.is-rest').count() === 1 && await page.locator('#stacks .sk-node.is-rest .sk-check').isDisabled(), 'a resting habit is shown as rest and locked');
-  ok((await count(page)) === '1/2', 'a rest day holds its link: ' + await count(page));
-  await page.locator('#stacks .sk-node').nth(1).locator('.sk-check').click(); await settle(page);
-  ok(await page.locator('#stacks .sk.is-done').count() === 1, 'rest + the action = chain held');
+  for (const id of ['read', 'meditate']) {
+    await slide(page, id, 150); await row(page, id).locator('.hsw').click();
+    await page.locator('#sk-form .sk-x').click();
+    await page.click('#sk-form button[type="submit"]'); await page.waitForTimeout(300);
+  }
+  const w = await writes(page, BASE);
+  ok(w.length === before + 2 && w.at(-2).stacks.length === 1 && w.at(-2).stacks[0].id === 'skB' && w.at(-1).stacks === undefined, 'removing the last tie drops the stack, then the field: ' + JSON.stringify(w.slice(-2).map((x) => x.stacks)));
+  ok(await page.locator('#habits .hstk-li').count() === 0, 'no lines left');
   ok(!errs.length, 'page errors: ' + errs.join(' | '));
   await ctx.close();
 }
 
 await b.close(); srv.close();
 if (fails.length) { console.log('stacks: FAIL\n - ' + fails.join('\n - ')); process.exit(1); }
-console.log('stacks: ok (build, While and After, check-off, Check both, streak, edit, reload, delete + Undo, rest days, future days)');
+console.log('stacks: ok (slide by mouse, touch and keyboard, no stray checks, sheet, three at most, line checks, reload, first-version stacks, remove, future days)');
