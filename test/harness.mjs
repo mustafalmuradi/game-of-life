@@ -106,8 +106,12 @@ async function openPage(browser, url, label) {
 
 const SNAP = () => {
   const parts = [];
+  // Two inline sizes are measured from the text on screen, so they follow the machine's fallback font (the harness blocks
+  // web fonts): where the chart tooltip sits and how tall the Coach box grew. A GitHub runner and a sandbox disagree by a
+  // pixel or two, so the number is left out and the fact that it was set is kept.
+  const px = (h) => h.replace(/(<div class="tip" id="tip" style=")left: [\d.]+px; top: [\d.]+px;/, '$1left: (measured); top: (measured);').replace(/(<textarea id="ch-in"[^>]*? style=")height: [\d.]+px;/, '$1height: (measured);');
   for (const sel of ['.app', '#extra-sheet', '#settings-sheet', '#rank-sheet', '#lift-sheet', '#checkin-sheet', '#promo', '#toast-host', '#build-sheet', '#chat-sheet', '#fx']) {
-    const el = document.querySelector(sel); parts.push('<!-- ' + sel + ' -->\n' + (el ? el.outerHTML : 'MISSING'));
+    const el = document.querySelector(sel); parts.push('<!-- ' + sel + ' -->\n' + (el ? px(el.outerHTML) : 'MISSING'));
   }
   const vals = Array.from(document.querySelectorAll('input,select,textarea')).map(i => (i.id || i.name || i.className) + '=' + JSON.stringify(i.type === 'checkbox' ? i.checked : i.value));
   parts.push('<!-- values -->\n' + vals.join('\n'));

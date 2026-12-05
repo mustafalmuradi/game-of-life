@@ -209,7 +209,7 @@ export const steps = [
     await select(page, '#bd-col', 'source');
     await select(page, '#bd-status', 'live');
     await fill(page, '#bd-venture', 'BOSS');
-    await fill(page, '#bd-url', 'github.com/moose/game-of-life');
+    await fill(page, '#bd-url', 'github.com/mustafalmuradi/game-of-life');
     const opts = await page.evaluate(() => Array.from(document.querySelectorAll('#bd-to option')).map(o => o.value).filter(Boolean));
     await select(page, '#bd-to', opts[0]);
     await fill(page, '#bd-label', 'code');

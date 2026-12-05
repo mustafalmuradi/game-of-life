@@ -1,0 +1,44 @@
+# Runs the whole suite on every pull request and on every push to main.
+# The tests assume New York time, and header-fit needs the web fonts, which a GitHub runner can load.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Pinned: the Playwright version in package-lock.json (1.56) has no Chromium build for Ubuntu 26.04, which is what
+    # ubuntu-latest became. Move this forward together with Playwright.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TZ: America/New_York
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: npm test
+        run: npm test
+      - name: prayer-time engine
+        run: node test/salah.mjs
+      - name: keep the harness output when something fails
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-out
+          path: test/out*/
+          retention-days: 7
+          if-no-files-found: ignore

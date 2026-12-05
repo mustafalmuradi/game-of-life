@@ -1,7 +1,7 @@
 // Lifts tab: session cards, the lift sheet, save/delete.
 import { $, esc, fmt, fmtLong, fmtShort, pad, todayKey, uid } from '../core/utils.js';
 import { habitById, isActive, state } from '../core/state.js';
-import { autoTarget, BANDS, cleanBand, fmtW, ironXPFor, isBandEntry, isBW, isLoadTarget, liftBadges, liftKey, liftScore, liftVolume, LSTATUS, LXP, MOOSE_RANKS, mooseRank, mooseStage, norm, REP_TOP, setText, STALL_N, TIERS, topSet, workingText } from '../core/strength.js';
+import { autoTarget, BANDS, cleanBand, fmtW, ironXPFor, isBandEntry, isBW, isLoadTarget, liftBadges, liftKey, liftScore, liftVolume, LSTATUS, LXP, POWER_RANKS, powerRank, powerStage, norm, REP_TOP, setText, STALL_N, TIERS, topSet, workingText } from '../core/strength.js';
 import { recompute } from '../core/stats.js';
 import { flushLiftOps, persistLocal, sync } from '../core/store.js';
 import { mutateDay } from './today.js';
@@ -30,7 +30,7 @@ function setsHTML(sets){ return (sets || []).map(function(s){ return '<span clas
 /* the single best set across every session of a lift (bands: heaviest band, most reps) */
 function bestSetOf(g){ var top = null; g.entries.forEach(function(e){ var t = topSet(e); if(t && (!top || t.v > top.v)) top = t; }); return top; }
 function stageRow(L){
-  var s = mooseStage(L), pips = '';
+  var s = powerStage(L), pips = '';
   for(var i=1;i<=3;i++) pips += '<i class="' + (i <= s.stage ? 'on' : '') + '"></i>';
   return '<p class="iron-stage">' + pips + '<span>Stage ' + s.stage + ' of 3</span><em>' + (s.next ? 'Next: ' + esc(s.next.label) + ' at Lv ' + s.next.level : 'Top of the ladder') + '</em></p>';
 }
@@ -88,7 +88,7 @@ function sessionCard(date, entries, groupOf, idx){
 }
 var liftFilter = 'All', showLadder = false, progOpen = false;
 var popLift = null; // the lift saved a moment ago: its icon plays the glass-to-solid wave once, on the next render only
-function formIx(L){ var i = 0; MOOSE_RANKS.forEach(function(x, k){ if(L >= x[0]) i = k; }); return i; }
+function formIx(L){ var i = 0; POWER_RANKS.forEach(function(x, k){ if(L >= x[0]) i = k; }); return i; }
 function renderLifts(){
   var view = $('#view-lifts');
   view.querySelectorAll('details.sx-more').forEach(function(d){ if(d.open) openLiftKeys.add(d.dataset.id); else openLiftKeys.delete(d.dataset.id); });
@@ -98,15 +98,15 @@ function renderLifts(){
   var pArt = emblem(powerArt(formIx(L)), 'loop', {lg:true});
   var h = '<section class="card iron">' +
     '<div class="iron-main"><span class="aura" aria-hidden="true"></span><button class="emblem' + (pArt ? ' has-art' : '') + '" type="button" data-act="toggle-ladder" aria-expanded="' + showLadder + '" aria-label="Power level ' + L + '. Show the Saiyan ladder">' + pArt + '<span class="emblem-in"><span class="lv">LVL</span><span class="n">' + L + '</span></span></button>' +
-    '<div class="iron-rank"><p class="eyebrow">Power level</p><p class="iron-title">' + esc(mooseRank(L)) + '</p>' + stageRow(L) +
+    '<div class="iron-rank"><p class="eyebrow">Power level</p><p class="iron-title">' + esc(powerRank(L)) + '</p>' + stageRow(L) +
     '<div class="bar gold"><span style="width:' + pct.toFixed(1) + '%"></span></div>' +
     '<p class="iron-xp"><span><b>' + fmt(a.xp) + '</b> power XP</span><span>' + fmt(hi - a.xp) + ' to level ' + (L+1) + '</span></p></div></div>';
   if(showLadder){
-    h += '<div class="ladder' + (hasArt(powerArt(0)) ? ' has-art' : '') + '">' + MOOSE_RANKS.map(function(r, i){
-      var nextMin = MOOSE_RANKS[i+1] ? MOOSE_RANKS[i+1][0] - 1 : null;
+    h += '<div class="ladder' + (hasArt(powerArt(0)) ? ' has-art' : '') + '">' + POWER_RANKS.map(function(r, i){
+      var nextMin = POWER_RANKS[i+1] ? POWER_RANKS[i+1][0] - 1 : null;
       var now = L >= r[0] && (nextMin === null || L <= nextMin), done = nextMin !== null && L > nextMin;
       var rArt = emblem(powerArt(i), now || done ? 'solid' : 'glass');
-      return '<div class="rung' + (now ? ' now' : '') + (done ? ' done' : '') + (rArt ? ' has-art' : '') + '">' + rArt + '<b>' + esc(r[1]) + '</b><span>Lv ' + r[0] + (nextMin ? '–' + nextMin : '+') + (now ? ' · stage ' + mooseStage(L).stage + '/3' : '') + '</span></div>';
+      return '<div class="rung' + (now ? ' now' : '') + (done ? ' done' : '') + (rArt ? ' has-art' : '') + '">' + rArt + '<b>' + esc(r[1]) + '</b><span>Lv ' + r[0] + (nextMin ? '–' + nextMin : '+') + (now ? ' · stage ' + powerStage(L).stage + '/3' : '') + '</span></div>';
     }).join('') + '</div>';
   }
   h += '<div class="iron-tiles">' +
@@ -235,7 +235,7 @@ export function celebrateLift(prev, next, id){
   var prevBadges = new Set(liftBadges(prev).filter(function(b){ return b.got; }).map(function(b){ return b.name; }));
   var nb = liftBadges(next).filter(function(b){ return b.got && !prevBadges.has(b.name); })[0];
   var msg;
-  if(next.level > prev.level){ var ms = mooseStage(next.level), ps = mooseStage(prev.level); msg = (ms.form !== ps.form ? 'POWER UP! ' + ms.form + ' unlocked · power level ' : ms.stage !== ps.stage ? ms.form + ' stage ' + ms.stage + ' · power level ' : 'Power level ') + next.level; if(ms.form !== ps.form) powerUp('Power up · level ' + next.level, ms.form); else if(ms.stage !== ps.stage) powerUp(ms.form + ' · level ' + next.level, 'Stage ' + ms.stage); else powerUp('Power level', String(next.level)); }
+  if(next.level > prev.level){ var ms = powerStage(next.level), ps = powerStage(prev.level); msg = (ms.form !== ps.form ? 'POWER UP! ' + ms.form + ' unlocked · power level ' : ms.stage !== ps.stage ? ms.form + ' stage ' + ms.stage + ' · power level ' : 'Power level ') + next.level; if(ms.form !== ps.form) powerUp('Power up · level ' + next.level, ms.form); else if(ms.stage !== ps.stage) powerUp(ms.form + ' · level ' + next.level, 'Stage ' + ms.stage); else powerUp('Power level', String(next.level)); }
   else if(e._status === 'pr') powerUp('New PR', e.exercise);
   else if(e._status === 'pr') msg = 'New PR: ' + e.exercise + ', est. 1RM ' + Math.round(liftScore(e));
   else if(nb) msg = 'Badge unlocked: ' + nb.name;

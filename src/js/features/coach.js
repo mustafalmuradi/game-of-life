@@ -3,7 +3,7 @@ import { COLOR_SLOTS, DEFAULT_TARGETS, TASK_LANES } from '../core/config.js';
 import { $, addDays, clone, esc, fmt, fmtShort, fmtWd, mondayOf, pad, parseKey, timeOf, todayKey, uid } from '../core/utils.js';
 import { activeHabits, calTargetOf, capOf, clockMin, habitById, habitTarget, isActive, isLightEat, isMedical, laneOf, LATE, lateOf, lateUsed, lightCarb, lightEatCap, lightEatOn, lightEatUsed, medicalLeft, normalizeSettings, state, T, weekCalPlan } from '../core/state.js';
 import { rankTitle, rewardSlots, rewardText } from '../core/xp.js';
-import { BANDS, cleanBand, fmtW, isBandEntry, liftKey, LSTATUS, mooseRank, mooseStage, norm, setText, workingText } from '../core/strength.js';
+import { BANDS, cleanBand, fmtW, isBandEntry, liftKey, LSTATUS, powerRank, powerStage, norm, setText, workingText } from '../core/strength.js';
 import { recompute } from '../core/stats.js';
 import { cleanLift, flush, flushLiftOps, persistLocal, saveSettings, scheduleSave, scheduleSaveTasks, sync } from '../core/store.js';
 import { lateOpen, mutateDay } from './today.js';
@@ -118,7 +118,7 @@ function coachSnapshot(){
     eating: lightEatOn() ? {todayCalorieTarget:calTargetOf(t), todayIsLightEatingDay:isLightEat(t), lightEatingDaysUsedThisWeek:lightEatUsed(t) + (isLightEat(t) ? 1 : 0), lightEatingDaysPerWeek:lightEatCap(), plannedWeeklyAverage:Math.round(weekCalPlan()), lightDayCarbs:lightCarb()} : undefined,
     rank: {overall:rankTitle(st.rank.level), totalXP:st.rank.xp, sweepStreak:st.sweepRun, bestSweepStreak:st.bestRun},
     lifts: ls.groups.slice(0, 14).map(function(g){ return {exercise:g.name, location:g.location, last:g.last.date, working:workingText(g.prog.working), nextTarget:g.quest, addWeight:g.prog.addWeight || undefined, stalled:g.prog.stall || undefined}; }),
-    strengthLevel: ls.level + ' (' + mooseRank(ls.level) + ', stage ' + mooseStage(ls.level).stage + ' of 3)',
+    strengthLevel: ls.level + ' (' + powerRank(ls.level) + ', stage ' + powerStage(ls.level).stage + ' of 3)',
     build: {
       nodes: B.bnodes.map(function(n){ return {id:n.id, name:n.name, kind:n.kind, status:n.status, venture:n.venture || undefined, sendsTo:(n.links || []).map(function(l){ return l.to; })}; }),
       recentShips: B.bships.slice().sort(function(a, b){ return a.date < b.date ? 1 : -1; }).slice(0, 6).map(function(x){ return {id:x.id, date:x.date, kind:x.kind, title:x.title, node:x.node || undefined}; }),
