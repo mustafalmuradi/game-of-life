@@ -1,7 +1,7 @@
 // Today tab: week strip, day card, habit list, and the habit mutations (toggle, rest, extras).
 import { BASE_XP, LIGHT_XP, SWEEP_MAX, SWEEP_STEP, SWEEP_XP } from '../core/config.js';
 import { $, addDays, clone, esc, fmt, fmtLong, fmtShort, hijri, mondayOf, parseKey, range7, reduceMotion, timeOf, todayKey, uid } from '../core/utils.js';
-import { activeHabits, capOf, habitById, lightXPOf, habitTarget, isActive, isEmptyDay, isMedical, ladderStep, LATE, lateOf, lateUsed, lateXP, state, T, ui } from '../core/state.js';
+import { activeHabits, capOf, habitById, lightXPOf, habitTarget, isActive, isEmptyDay, isLightEat, isMedical, ladderStep, LATE, lateOf, lateUsed, lateXP, lightEatCap, lightEatOn, lightEatUsed, state, T, ui } from '../core/state.js';
 import { beltOf, habitCurve, msMeta, nextTrophy, rankInfo, rankTitle, rewardText, trophySVG } from '../core/xp.js';
 import { recompute } from '../core/stats.js';
 import { saveSettings, scheduleSave } from '../core/store.js';
@@ -240,7 +240,7 @@ function renderHabits(){
   var act = hqSort(activeHabits(d)), doc = state.days[d];
   var h = '';
   if(d > today){
-    h = '<p class="nudge">Planning ahead: habits unlock on the day. Tasks below are open.</p>' + act.map(function(hb){ var fa = emblem(habitArt(hb), 'glass'); return '<article class="habit is-fut" style="--hc:var(--h-' + hb.color + ')"><span class="check' + (fa ? ' has-art' : '') + '" aria-hidden="true">' + fa + '</span><div class="habit-main"><div class="habit-top"><h3>' + esc(hb.name) + '</h3></div><p class="target">' + esc(habitTarget(hb)) + '</p></div><div class="habit-side"></div></article>'; }).join('');
+    h = '<p class="nudge">Planning ahead: habits unlock on the day. Tasks below are open.</p>' + act.map(function(hb){ var fa = emblem(habitArt(hb), 'glass'); return '<article class="habit is-fut" style="--hc:var(--h-' + hb.color + ')"><span class="check' + (fa ? ' has-art' : '') + '" aria-hidden="true">' + fa + '</span><div class="habit-main"><div class="habit-top"><h3>' + esc(hb.name) + '</h3></div><p class="target">' + esc(habitTarget(hb, d)) + '</p></div><div class="habit-side"></div></article>'; }).join('');
     $('#habits').innerHTML = h; return;
   }
   act.forEach(function(hb){
@@ -257,6 +257,10 @@ function renderHabits(){
     var restText = !allow ? '' : restDays ? ' · ' + restDays + ' rest day' + (hb.restFull ? (hb.restFullMax ? ' (' + hb.restFullMax + ' a week at full points)' : ' (full points)') : '') : (mondayOf(d) === mondayOf(today) ? ' · ' + Math.max(left, 0) + ' of ' + allow + ' ' + rw.many + ' left this week' : ' · ' + allow + ' ' + rw.many + ' a week');
     var lifeAllow = hb.lifePerWeek || 0, lifeLeft = lifeAllow - ((st.lifeUsed || {})[hb.id + '|' + mondayOf(d)] || 0);
     if(lifeAllow) restText += mondayOf(d) === mondayOf(today) ? ' · ' + Math.max(lifeLeft, 0) + ' of ' + lifeAllow + ' Life happens left' : ' · ' + lifeAllow + ' Life happens a week';
+    /* Eat enough: light eating days he picks himself (body.js setLightEat), up to lightEatPerWeek a week */
+    var leOn = hb.id === 'eat' && lightEatOn(), leMarked = leOn && isLightEat(d), leLeft = leOn ? lightEatCap() - lightEatUsed(d) - (leMarked ? 1 : 0) : 0;
+    if(leOn && mondayOf(d) === mondayOf(today)) restText += ' · ' + Math.max(leLeft, 0) + ' of ' + lightEatCap() + ' light days left';
+    var leBtn = leOn && d === today && (leMarked || leLeft > 0) ? '<button class="rest-btn" type="button" data-act="light-eat" aria-pressed="' + leMarked + '">' + (leMarked ? 'Undo light day' : 'Light eating day') + '</button>' : '';
     var restToday = !hb.restOn || !hb.restOn.length || hb.restOn.indexOf(parseKey(d).getDay()) >= 0;
     var restLogged = rested && !!(bd && bd.restDone && bd.restDone.indexOf(hb.id) >= 0);
     var isLife = !!(doc && doc.rest && doc.rest[hb.id] === 'life');
@@ -271,7 +275,7 @@ function renderHabits(){
       '<div class="habit-main"><div class="habit-top"><h3>' + esc(hb.name) + '</h3>' +
       '<button class="hrank" type="button" data-act="open-rank" data-h="' + esc(hb.id) + '" aria-label="' + esc(hb.name + ' rank: ' + rankTitle(hr.level) + ', level ' + (hr.level+1)) + '">' + miniBelt(hr.level) + '<span>Lv ' + (hr.level+1) + '</span>' + (hr.capped ? '<em>Test</em>' : '') + '</button>' +
       (streak > 0 ? '<span class="streak" title="Current streak"><svg viewBox="0 0 24 24">' + ICON.flame + '</svg>' + streak + 'd</span>' : '') + '</div>' +
-      '<p class="target">' + esc(hb.id === SUNNAH_ID && rawatibOf(d).length ? rawatibLine(d) : hb.id === 'sleep' && lateOf(d) ? lateLine(d) : hb.id === 'sleep' && parseKey(d).getDay() === 6 ? 'In bed by midnight (Saturday)' : hb.id === 'sleep' && parseKey(d).getDay() === 5 && T().friBed ? 'In bed by ' + fmtClock(tmin(T().friBed)) + ' (Friday)' : habitTarget(hb)) + esc(restText) + (hb.ladder ? ' \u00b7 grows with belt' : '') + '</p>';
+      '<p class="target">' + esc(hb.id === SUNNAH_ID && rawatibOf(d).length ? rawatibLine(d) : hb.id === 'sleep' && lateOf(d) ? lateLine(d) : hb.id === 'sleep' && parseKey(d).getDay() === 6 ? 'In bed by midnight (Saturday)' : hb.id === 'sleep' && parseKey(d).getDay() === 5 && T().friBed ? 'In bed by ' + fmtClock(tmin(T().friBed)) + ' (Friday)' : habitTarget(hb, d)) + esc(restText) + (hb.ladder ? ' \u00b7 grows with belt' : '') + '</p>';
     if(ex.length){
       h += '<div class="extras">';
       ex.forEach(function(x){
@@ -288,7 +292,9 @@ function renderHabits(){
       var lx = hb.id === 'sleep' ? lateXP(d) : null;
       h += '<span class="xp-hint">+' + (lx === null ? BASE_XP : lx) + '</span>';
       if(hb.id === 'sleep' && lateOpen(d).ok) h += '<button class="rest-btn" type="button" data-act="plan-late">Late night</button>';
-      if(allow && d === today && left > 0 && restToday){
+      if(leBtn && allow && d === today && left > 0 && restToday) h += '<span class="rest-pair stack">' + leBtn + '<button class="rest-btn" type="button" data-act="rest" data-h="' + esc(hb.id) + '">' + rw.btn + '</button></span>';
+      else if(leBtn) h += leBtn;
+      else if(allow && d === today && left > 0 && restToday){
         if(hb.id === 'workout') h += '<span class="rest-pair"><button class="rest-btn" type="button" data-act="light" data-h="' + esc(hb.id) + '">' + (((hb.lightPerWeek || 0) - ((st.lightUsed || {})[hb.id + '|' + mondayOf(d)] || 0)) > 0 ? 'Light +' + lightXPOf(hb) : 'Light day') + '</button><button class="rest-btn" type="button" data-act="rest" data-h="' + esc(hb.id) + '">Rest</button></span>';
         else h += '<button class="rest-btn" type="button" data-act="rest" data-h="' + esc(hb.id) + '">' + rw.btn + '</button>';
       } else if(lifeAllow && d === today && lifeLeft > 0){
@@ -299,6 +305,7 @@ function renderHabits(){
     }
     else {
       var capH = capOf(hb), maxed = ex.length >= capH;
+      if(leMarked) h += '<span class="rest-tag light">Light day</span>' + (d === today ? leBtn : '');
       if(capH === 0){ h += '</div></article>'; return; }
       h += '<button class="extra-btn" type="button" data-act="open-extra" data-h="' + esc(hb.id) + '"' + (maxed ? ' disabled' : '') + '>' + (maxed ? 'Maxed' : '+ Extra') + '</button>';
       h += '<span class="pips" aria-label="' + ex.length + ' of ' + capH + ' extras">';
