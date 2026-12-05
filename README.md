@@ -22,8 +22,8 @@ The architecture plan lives in the Claude doc "Game of Life v3 Architecture".
 | Layer | Files | Rule |
 | --- | --- | --- |
 | `app.js` | events + boot | The composition root. The only file that imports everything. |
-| `features/` | `today`, `salah`, `winddown`, `calendar`, `tasks`, `progress`, `lifts`, `gym`, `body`, `build`, `coach` | One file per tab or card. Each tab calls `registerTab()` when it loads and keeps its own UI flags behind small exported actions. |
-| `core/` | `config`, `utils`, `state`, `xp`, `strength`, `salah`, `stats`, `store`, `effects`, `svg`, `art`, `render`, `sheets` | Shared by every tab, imports nothing above it. `store.js` is the only file that talks to the database. |
+| `features/` | `today`, `salah`, `winddown`, `calendar`, `tasks`, `progress`, `lifts`, `gym`, `body`, `photos`, `build`, `coach` | One file per tab or card. Each tab calls `registerTab()` when it loads and keeps its own UI flags behind small exported actions. |
+| `core/` | `config`, `utils`, `state`, `xp`, `strength`, `salah`, `stats`, `store`, `effects`, `svg`, `art`, `render`, `sheets` | Shared by every tab, imports nothing above it. `store.js` is the only file that talks to the database, with one exception: `features/photos.js` reads and writes its own `photos` collection and the asset store (see "Progress photos"). |
 
 `npm run check` prints the cascade proof and the line-by-line difference between
 the modules and the original script (98.7% of lines moved verbatim; the rest is
@@ -41,6 +41,7 @@ npm run test:legacy   # legacy vs src side by side, for the features both have
 node test/salah.mjs   # the prayer-time engine against reference values
 node test/theme-flip.mjs   # the header light/dark button (part of npm test)
 node test/ambient-charge.mjs   # the backdrop's charge and the ring (part of npm test)
+node test/light-eat.mjs    # light eating days: scoring, weekly cap, review, Coach, the Today button (part of npm test)
 node test/header-fit.mjs   # the header at every width, real fonts (part of npm test; see "Header fit")
 ```
 
@@ -73,6 +74,27 @@ A habit can limit its rest days to certain weekdays (`restOn`, 0 = Sunday) and m
 ## Planned late nights
 
 Bed on time has 2 planned late nights a week (Friday, already `friBed` 11 PM, and Saturday, already `satBed` midnight, don't count), latest midnight, set before the normal bedtime. The plan lives on the night's day doc as `m.late = {bed, reason, xp, verdict}`. Hitting the planned time keeps the habit done and pays the coach-judged `xp` (0-20, rubric in the coach rules); in bed by the normal time still pays the full 20. Logic: `LATE`, `lateOf`, `lateXP` in `core/state.js`; `lateOpen` and the Today line in `features/today.js`; the `late_night` tool in `features/coach.js`.
+
+## Light eating days (Eat enough, Dec 4 2026)
+
+Two calorie targets instead of one. `targets.cal` (3,274) is a normal day; `targets.calLight` (2,700) is a light eating day. Protein (`targets.pro`) is the same every day. He picks the light days himself, up to `targets.lightEatPerWeek` (2) a Monday-Sunday week; they are meant for the rest day and the light training day. A full week with both used averages about 3,110.
+
+- **The mark** lives on the day doc as `m.lightEat = true` (absent otherwise). The Eat enough row on Today has a "Light eating day" button, today only; the Coach can set it on any past date with `update_day` `set {lightEat: true}`. Both go through `setLightEat()` in `features/body.js`, which refuses a future date and a third day in the week.
+- **One place answers "what was the target on this date"**: `calTargetOf(d)` in `core/state.js` (`carbTargetOf(d)` for carbs, scaled down in proportion with protein held: about 330g). Use it instead of reading `targets.cal` whenever a specific day is being judged.
+- **Scoring.** `commitMetrics()` checks Eat enough when the day's calories reach that day's target, and re-scores when the mark goes on or off. A short number only unchecks a past day, or a day whose mark was just removed (today's total may still be growing).
+- **Weekly review and the calorie rule** hold each logged day to its own target, so the Calories and Carbs rows compare the average eaten with the average asked for, and eating to plan is not read as "under target" by the monthly rule. The rule's button moves `cal` and `calLight` by the same step.
+- **Off switch.** `lightEatPerWeek: 0` (or a `calLight` that is not under `cal`) turns the feature off: marks are ignored and every day is a `cal` day. `set_targets` refuses a `calLight` at or over `cal`.
+- **Not changed:** XP, streaks, the one Life happens pass a week on Eat enough, and the protein target.
+- Test: `test/light-eat.mjs`.
+
+## Progress photos (Body section, Nov 29 2026)
+
+Body has a third view, Photos (`features/photos.js`, `css/photos.css`): a timeline of photo sets (front, side, back, optional left side), a side-by-side compare with the weigh-in and waist from that day, and a before/after export as a 4:5 or 9:16 JPEG. Photo day is the first Sunday of a month, 21 or more days after the last set; when one is due it shows on the Body watch list.
+
+- Sets are docs in `tracker/photos/YYYY-MM-DD`: `{date, shots:{front, side, back, sideL} (asset ids), note, src, weight?, waist?, createdAt, updatedAt}`. The images are artifact assets, shrunk to 1800 px JPEG before upload.
+- `photos.js` talks to the db and the asset store itself and keeps its own cache (`gol-photos` in localStorage, `state.photos` in memory). This is the one exception to "only `store.js` talks to the database", kept because photo sets do not go through the day queue.
+- Coach: `navigate` knows the view and the export lists photo sets. There is no Coach tool that adds or removes photos.
+- Not covered by a test of its own yet. The harness covers the shell (tab, panel, sheet) and the watch-list line.
 
 ## Rules for changes to `src/`
 

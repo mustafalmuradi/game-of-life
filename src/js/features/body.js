@@ -1,7 +1,7 @@
 // Body tab: WHOOP and Cal AI metrics, the check-in sheet, readiness, the weekly review.
 import { DEFAULT_TARGETS } from '../core/config.js';
 import { $, addDays, clone, esc, fmt, fmtShort, fmtWd, mondayOf, pad, parseKey, range7, todayKey } from '../core/utils.js';
-import { habitById, isActive, lateOf, normalizeSettings, state, T } from '../core/state.js';
+import { calTargetOf, carbTargetOf, habitById, isActive, isLightEat, lateOf, lightCarb, lightEatCap, lightEatOn, lightEatUsed, normalizeSettings, state, T, weekCalPlan } from '../core/state.js';
 import { recompute } from '../core/stats.js';
 import { saveSettings } from '../core/store.js';
 import { mutateDay } from './today.js';
@@ -167,6 +167,13 @@ export function weekReview(mon){
     {k:'rec', n:'Recovery', t:null, u:'%'}
   ];
   defs.forEach(function(r){ r.cur = stat(days, r.k); r.prev = stat(prevDays, r.k); });
+  /* calories: each logged day is held to its own target (a light eating day to calLight), so the row compares the
+     average eaten with the average asked for. A full week with both light days used comes to about 3,110. */
+  var calDays = days.filter(function(d){ return d <= today && !excluded(d) && Number.isFinite(metricsOf(d).cal); });
+  if(calDays.length) defs[0].t = Math.round(avgOf(calDays.map(calTargetOf)));
+  var carbDays = days.filter(function(d){ return d <= today && !excluded(d) && Number.isFinite(metricsOf(d).carb); });
+  if(carbDays.length) defs[2].t = Math.round(avgOf(carbDays.map(carbTargetOf)));
+  defs[0].light = days.filter(function(d){ return d <= today && isLightEat(d); }).length;
   function foodNights(ds){ var v = ds.filter(function(d){ return d <= today && !excluded(d); }).map(function(d){ return foodMin(metricsOf(d).meal); }).filter(function(x){ return x !== null; }); return {n:v.length, late:v.filter(function(x){ return x > tmin(tg.lastMeal); }).length}; }
   function bedNights(ds){ var r = {n:0, late:0}; ds.forEach(function(d){ var nx = addDays(d, 1); if(nx > today || excluded(d) || excluded(nx)) return; var b = bedMin(nightBed(d)); if(b === null) return; r.n++; if(b > bedTargetMin(d)) r.late++; }); return r; }
   var out = {mon:mon, days:days, defs:defs, food:foodNights(days), foodPrev:foodNights(prevDays), bed:bedNights(days), bedPrev:bedNights(prevDays),
@@ -201,9 +208,9 @@ export function weightTrend(){
   var mx = avgOf(xs), my = avgOf(ys), num = 0, den = 0;
   xs.forEach(function(x, i){ num += (x - mx)*(ys[i] - my); den += (x - mx)*(x - mx); });
   r.rate = den ? num/den*30.44 : 0; r.from = recent[0].d; r.n = recent.length;
-  var cals = []; for(var d = recent[0].d; d <= r.last.d; d = addDays(d, 1)){ if(excluded(d)) continue; var mc = metricsOf(d).cal; if(Number.isFinite(mc)) cals.push(mc); }
+  var cals = [], calTs = []; for(var d = recent[0].d; d <= r.last.d; d = addDays(d, 1)){ if(excluded(d)) continue; var mc = metricsOf(d).cal; if(Number.isFinite(mc)){ cals.push(mc); calTs.push(calTargetOf(d)); } }
   r.calAvg = cals.length >= 7 ? avgOf(cals) : null;
-  var tgc = T().cal;
+  var tgc = calTs.length ? Math.round(avgOf(calTs)) : T().cal; // light eating days count at their own target
   if(r.rate < 1){
     r.rec = {delta:200, text:'Gaining under 1 lb a month. The rule says add 200 calories.'};
     if(r.calAvg !== null && r.calAvg < tgc*0.97){ r.rec.delta = 0; r.rec.caveat = 'But you averaged ' + fmt(r.calAvg) + ' calories against ' + fmt(tgc) + '. Hit the current target first. Raising it won’t fix a gap you aren’t eating.'; }
@@ -322,9 +329,11 @@ export function commitMetrics(date, m, old, sessDirty){
       else if(!day.done.nicotine){ day.done.nicotine = Date.now(); notes.push('Nicotine-free checked'); }
     }
     var eh = habitById('eat');
-    if(eh && isActive(eh, date) && Number.isFinite(m.cal) && m.cal !== old.cal){
-      if(m.cal >= tg.cal){ if(!day.done.eat){ day.done.eat = Date.now(); notes.push('Eat enough checked'); } }
-      else if(day.done.eat && date !== todayKey()){ delete day.done.eat; notes.push('Eat enough unchecked'); }
+    var lightNow = !!m.lightEat && lightEatOn(), lightFlip = !!m.lightEat !== !!old.lightEat, calT = lightNow ? tg.calLight : tg.cal;
+    if(eh && isActive(eh, date) && Number.isFinite(m.cal) && (m.cal !== old.cal || lightFlip)){
+      if(m.cal >= calT){ if(!day.done.eat){ day.done.eat = Date.now(); notes.push('Eat enough checked'); } }
+      /* today's total may still be growing, so a short number only unchecks a past day, or a day whose light mark was just taken off */
+      else if(day.done.eat && (date !== todayKey() || (lightFlip && !m.lightEat))){ delete day.done.eat; notes.push('Eat enough unchecked'); }
     }
     var wh = habitById('workout');
     if(wh && isActive(wh, date) && sessDirty && m.sess){
@@ -344,6 +353,34 @@ export function commitMetrics(date, m, old, sessDirty){
     }
   }
   return notes;
+}
+
+/* light eating day: mark or unmark a date. He picks the days (the Today button or the Coach), up to lightEatPerWeek a
+   Monday-Sunday week. Eat enough is re-scored against the day's new target if calories are already logged. */
+export function lightEatOpen(d){
+  var today = todayKey();
+  if(!lightEatOn()) return {ok:false, why:'Light eating days are off (targets.calLight and targets.lightEatPerWeek).'};
+  if(d > today) return {ok:false, why:'A light eating day is marked on the day, not ahead of time.'};
+  var eh = habitById('eat'); if(!eh || !isActive(eh, d)) return {ok:false, why:'Eat enough is not active on ' + d + '.'};
+  var used = lightEatUsed(d), cap = lightEatCap();
+  if(!isLightEat(d) && used >= cap) return {ok:false, why:(cap === 2 ? 'Both' : 'All ' + cap) + ' light eating days this week are used.'};
+  return {ok:true, left:cap - used - (isLightEat(d) ? 1 : 0)};
+}
+export function setLightEat(date, on){
+  on = !!on;
+  if(on === isLightEat(date)) return {ok:true, date:date, lightEat:on, notes:[], unchanged:true};
+  if(on){ var o = lightEatOpen(date); if(!o.ok) throw new Error(o.why); }
+  var old = metricsOf(date), m = clone(old);
+  if(on) m.lightEat = true; else delete m.lightEat;
+  var notes = commitMetrics(date, m, old, false);
+  return {ok:true, date:date, lightEat:on, target:calTargetOf(date), leftThisWeek:Math.max(0, lightEatCap() - lightEatUsed(date) - (on ? 1 : 0)), notes:notes};
+}
+/* the Today button */
+export function toggleLightEat(dateArg){
+  var date = dateArg || state.selected, on = !isLightEat(date), r;
+  try { r = setLightEat(date, on); } catch(e){ toast(String(e.message || e)); return; }
+  var tg = T(), msg = on ? 'Light eating day: ' + fmt(tg.calLight) + '+ calories, protein stays ' + tg.pro + 'g' : 'Light eating day off: back to ' + fmt(tg.cal) + '+';
+  toast(msg + (r.notes.length ? ' · ' + r.notes.join(', ') : ''), {label:'Undo', fn:function(){ try { setLightEat(date, !on); } catch(e){ toast(String(e.message || e)); } }});
 }
 
 /* charts */
@@ -423,7 +460,7 @@ function renderBody(){
     if(!r.t) return;
     var c = r.cur ? r.cur.v : null, st = c === null ? null : r.dir > 0 ? (c >= r.t*0.95 ? ['ok','On target'] : ['short','Short']) : (c <= r.t ? ['ok','On target'] : ['over','Over']);
     var dv = r.cur && r.prev ? r.cur.v - r.prev.v : null;
-    h += bulletRow(r.n, c, r.t, r.u, st, (r.cur ? r.cur.n + (r.cur.n === 1 ? ' day' : ' days') : 'No days logged') + (r.prev ? ' · last week ' + fmt(r.prev.v) + r.u + (dv !== null ? ' (' + (dv >= 0 ? '+' : '−') + fmt(Math.abs(dv)) + ')' : '') : ''));
+    h += bulletRow(r.n, c, r.t, r.u, st, (r.cur ? r.cur.n + (r.cur.n === 1 ? ' day' : ' days') : 'No days logged') + (r.light ? ' · ' + r.light + ' light eating ' + (r.light === 1 ? 'day' : 'days') : '') + (r.prev ? ' · last week ' + fmt(r.prev.v) + r.u + (dv !== null ? ' (' + (dv >= 0 ? '+' : '−') + fmt(Math.abs(dv)) + ')' : '') : ''));
   });
   h += '<div class="mtiles wk-tiles">';
   wr.defs.forEach(function(r){
@@ -463,7 +500,7 @@ function renderBody(){
   if(wt.rate !== null){
     var changed = tg.calChangedOn && daysBetween(tg.calChangedOn, today) < 28;
     h += '<div class="rule"><p><b>' + (wt.rate >= 0 ? '+' : '−') + Math.abs(Math.round(wt.rate*10)/10) + ' lb/month</b> across ' + wt.n + ' Sunday weigh-ins since ' + esc(fmtShort(wt.from)) + '. ' + esc(wt.rec.text) + (wt.rec.caveat ? ' ' + esc(wt.rec.caveat) : '') + '</p>' +
-      (wt.rec.delta && !changed ? '<button class="primary" type="button" data-act="apply-cal" data-delta="' + wt.rec.delta + '">Set calories to ' + fmt(tg.cal + wt.rec.delta) + '</button>' : '') +
+      (wt.rec.delta && !changed ? '<button class="primary" type="button" data-act="apply-cal" data-delta="' + wt.rec.delta + '">Set calories to ' + fmt(tg.cal + wt.rec.delta) + (lightEatOn() ? ' (light days ' + fmt(tg.calLight + wt.rec.delta) + ')' : '') + '</button>' : '') +
       (changed ? '<p class="muted small">Calories last changed ' + esc(fmtShort(tg.calChangedOn)) + '. Next review after ' + esc(fmtShort(addDays(tg.calChangedOn, 28))) + '.</p>' : '') + '</div>';
   } else {
     h += '<p class="muted small">' + esc(wt.need) + ' Under 1 lb a month: +200. 1–2: hold. Over 3: −200.</p>';
@@ -475,8 +512,10 @@ function renderBody(){
   if(W.length) h += '<section class="card panel"><div class="panel-head"><h3>Watch list</h3></div>' + flagsHTML(W) + '</section>';
 
   h += '<section class="card panel"><div class="panel-head"><h3>Targets</h3></div><ul class="rules">' +
-    '<li><b>' + fmt(tg.cal) + '</b><span>Calories a day, training included</span></li>' +
-    '<li><b>' + tg.pro + 'g</b><span>Protein daily (' + tg.proMax + 'g ceiling) · carbs ~' + tg.carb + 'g · fat ~' + tg.fat + 'g · fiber ' + tg.fib + 'g · sodium ≤' + fmt(tg.sod) + 'mg</span></li>' +
+    (lightEatOn() ? '<li><b>' + fmt(tg.cal) + '</b><span>Calories on training days</span></li>' +
+      '<li><b>' + fmt(tg.calLight) + '</b><span>Calories on a light eating day, up to ' + lightEatCap() + ' a week (the rest day and the light day). You pick them on Today. Weekly average about ' + fmt(weekCalPlan()) + '. No making it up on training days.</span></li>'
+      : '<li><b>' + fmt(tg.cal) + '</b><span>Calories a day, training included</span></li>') +
+    '<li><b>' + tg.pro + 'g</b><span>' + (lightEatOn() ? 'Protein every day, light eating days included (' : 'Protein daily (') + tg.proMax + 'g ceiling) · carbs ~' + tg.carb + 'g' + (lightEatOn() ? ' (~' + lightCarb() + 'g on a light eating day)' : '') + ' · fat ~' + tg.fat + 'g · fiber ' + tg.fib + 'g · sodium ≤' + fmt(tg.sod) + 'mg</span></li>' +
     '<li><b>' + esc(fmtHour(tg.bed)) + '</b><span>In bed (' + (tg.friBed ? 'Fridays: ' + esc(fmtHour(tg.friBed)) + ', ' : '') + 'Saturdays: ' + esc(fmtHour(tg.satBed)) + '). Last food by ' + esc(fmtHour(tg.lastMeal)) + '. Naps under 45 min, before 2 PM. Caffeine cutoff noon.</span></li>' +
     '<li><b>' + tg.strengthPerWeek + '+' + tg.lightDays + '</b><span>Strength days plus a light day each week, ' + tg.restDays + ' full rest. Rotation: chest + biceps → back + triceps → legs. Double progression 8–12 reps. Cardio counts separately.</span></li>' +
     '<li><b>' + tg.ripMin + '–' + tg.ripMax + '×</b><span>RipRight a week, on the light day or at the start of leg day. Never after pressing.</span></li></ul></section>';
@@ -486,10 +525,11 @@ function renderBody(){
 export function applyCalories(delta){
   var s2 = clone(state.settings);
   s2.targets.cal = (s2.targets.cal || DEFAULT_TARGETS.cal) + delta;
+  if(lightEatOn()) s2.targets.calLight = s2.targets.calLight + delta; // both day types move, so the weekly average moves the full step
   s2.targets.calChangedOn = todayKey();
   state.settings = normalizeSettings(s2);
   recompute(); render();
-  saveSettings().then(function(ok){ if(ok) toast('Calories set to ' + fmt(state.settings.targets.cal)); });
+  saveSettings().then(function(ok){ if(ok) toast('Calories set to ' + fmt(state.settings.targets.cal) + (lightEatOn() ? ' · light days ' + fmt(state.settings.targets.calLight) : '')); });
 }
 
 

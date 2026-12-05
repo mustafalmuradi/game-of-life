@@ -117,8 +117,8 @@ export function medicalLeft(h, d){
 }
 export function isEmptyDay(d){ return !d || (!hasHabitData(d) && !Object.keys(d.m||{}).length); }
 export function ladderStep(h, level){ if(!h || !h.ladder || !h.ladder.length) return null; var b = beltOf(level || 0).b; return h.ladder[Math.min(b, h.ladder.length - 1)]; }
-export function habitTarget(h){
-  if(h && h.id === 'eat'){ var tg0 = T(); return fmt(tg0.cal) + '+ calories in Cal AI'; }
+export function habitTarget(h, d){
+  if(h && h.id === 'eat'){ var dk = d || todayKey(); return fmt(calTargetOf(dk)) + '+ calories in Cal AI' + (isLightEat(dk) ? ' (light eating day)' : ''); }
   if(!h || !h.ladder || !h.ladder.length) return h ? h.target : '';
   var hs = state.stats && state.stats.habits && state.stats.habits[h.id];
   var lv = hs && hs.rank ? hs.rank.level : 0;
@@ -138,6 +138,25 @@ export function T(){ return state.settings.targets || DEFAULT_TARGETS; }
 /* what a paid light day earns for this habit: full base XP when lightFull is on (Train: light days are programmed rehab work) */
 export function lightXPOf(h){ return h && h.lightFull ? BASE_XP : LIGHT_XP; }
 export function habitById(id){ return state.settings.habits.filter(function(h){ return h.id === id; })[0]; }
+
+/* ---------- light eating days (Eat enough) ---------- */
+/* A day he marks as a light eating day (day.m.lightEat = true) is scored against targets.calLight instead of targets.cal.
+   He picks the days himself, up to targets.lightEatPerWeek a Monday-Sunday week. Protein is the same every day.
+   calTargetOf(d) is the one place that answers "what was the calorie target on d". */
+export function isLightEat(d){ var doc = state.days[d]; return !!(doc && doc.m && doc.m.lightEat); }
+export function lightEatCap(){ var n = Number(T().lightEatPerWeek); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; }
+export function lightEatOn(){ var tg = T(); return lightEatCap() > 0 && Number.isFinite(Number(tg.calLight)) && tg.calLight > 0 && tg.calLight < tg.cal; }
+export function lightEatUsed(d){ var mon = mondayOf(d), n = 0; for(var i=0;i<7;i++){ var k = addDays(mon, i); if(k !== d && isLightEat(k)) n++; } return n; }
+export function calTargetOf(d){ var tg = T(); return isLightEat(d) && lightEatOn() ? tg.calLight : tg.cal; }
+/* carbs on a light eating day: protein is fixed, so the calories that come off come off carbs and fat in proportion.
+   430g x (2,700 - 760) / (3,274 - 760) = about 330g. Used by the weekly review so a light day is not read as "carbs short". */
+export function lightCarb(){
+  var tg = T(), rest = tg.cal - tg.pro*4, restLight = tg.calLight - tg.pro*4;
+  return lightEatOn() && rest > 0 && restLight > 0 ? Math.round(tg.carb*restLight/rest/5)*5 : tg.carb;
+}
+export function carbTargetOf(d){ return isLightEat(d) && lightEatOn() ? lightCarb() : T().carb; }
+/* the planned weekly average when every light eating day is used: (5 x 3,274 + 2 x 2,700) / 7 = 3,110 */
+export function weekCalPlan(){ var tg = T(), n = lightEatOn() ? Math.min(lightEatCap(), 7) : 0; return (tg.cal*(7 - n) + (n ? tg.calLight*n : 0))/7; }
 
 /* ---------- planned late nights (Bed on time) ---------- */
 /* A night can carry a planned bedtime (day.m.late on the night's date): up to 2 a week, never on Friday or Saturday,

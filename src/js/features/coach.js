@@ -1,7 +1,7 @@
 // Coach: rules, the tracker snapshot Claude sees, the tools it can call, the conversation, the chat UI.
 import { COLOR_SLOTS, DEFAULT_TARGETS, TASK_LANES } from '../core/config.js';
 import { $, addDays, clone, esc, fmt, fmtShort, fmtWd, mondayOf, pad, parseKey, timeOf, todayKey, uid } from '../core/utils.js';
-import { activeHabits, capOf, clockMin, habitById, habitTarget, isActive, isMedical, laneOf, LATE, lateOf, lateUsed, medicalLeft, normalizeSettings, state, T } from '../core/state.js';
+import { activeHabits, calTargetOf, capOf, clockMin, habitById, habitTarget, isActive, isLightEat, isMedical, laneOf, LATE, lateOf, lateUsed, lightCarb, lightEatCap, lightEatOn, lightEatUsed, medicalLeft, normalizeSettings, state, T, weekCalPlan } from '../core/state.js';
 import { rankTitle, rewardSlots, rewardText } from '../core/xp.js';
 import { BANDS, cleanBand, fmtW, isBandEntry, liftKey, LSTATUS, mooseRank, mooseStage, norm, setText, workingText } from '../core/strength.js';
 import { recompute } from '../core/stats.js';
@@ -10,7 +10,7 @@ import { lateOpen, mutateDay } from './today.js';
 import { burst, toast } from '../core/effects.js';
 import { render } from '../core/render.js';
 import { celebrateLift, sessOpen, trainFromLift } from './lifts.js';
-import { CI_NUMS, CI_TIMES, commitMetrics, daysBetween, metricsOf, patternData, readiness, SESS, TAGS, watchList, weekReview, weekTally, weightTrend } from './body.js';
+import { CI_NUMS, CI_TIMES, commitMetrics, daysBetween, lightEatOpen, metricsOf, patternData, readiness, SESS, TAGS, watchList, weekReview, weekTally, weightTrend } from './body.js';
 import { BCOLS, bKind, BKINDS, bNode, bRank, bRemove, bSel, BSTATUS, bStatus, buildStats, bWrite, BXP, setSelected, shortName } from './build.js';
 import { closeSheets, openSheet } from '../core/sheets.js';
 import { addTask, closeDay, dropTask, findTask, fmtMin, isOpen, linkLabel, lockPlan, moveTask, removeTemplate, saveTemplate, setDone, taskDoc, taskStats, timerToggle, undoDone, undropTask, updateTask } from './tasks.js';
@@ -46,7 +46,7 @@ var COACH_RULES = [
 '- WHOOP sleep and recovery numbers (rec, hrv, rhr, rr, sleep, inbed, eff, sperf, deep, rem, bed, wake) go on the date he WOKE UP. "Bed at 11:40 last night" = update_day on today with bed "23:40". Strain and naps go on the day they happened.',
 '- Food day totals (cal, pro, carb, fat, fib, sod, first, meal, meals) go on the day eaten; food at 00:30 counts as the previous evening (meal "00:30" on yesterday).',
 '- Weight in lb: Sunday morning weigh-ins drive the trend. Log other days but say they don’t count. Waist in inches, monthly.',
-'- Auto-scoring happens on write, so don’t also call set_habit for these: a bedtime scores Bed on time for the previous night; vape false checks Nicotine-free (true unchecks it); calories at or over target check Eat enough; a strength sess or a logged lift checks Train; sess rest marks Train as a rest day; ripright or cardio alone marks a light day.',
+'- Auto-scoring happens on write, so don’t also call set_habit for these: a bedtime scores Bed on time for the previous night; vape false checks Nicotine-free (true unchecks it); calories at or over that day’s target check Eat enough (targets.cal, or targets.calLight on a light eating day); a strength sess or a logged lift checks Train; sess rest marks Train as a rest day; ripright or cardio alone marks a light day.',
 '- sess values: chest_biceps, back_triceps, legs (strength), ripright, cardio (light), rest (alone). Rotation chest_biceps > back_triceps > legs. tags: sick, travel, early_wake, band_issue, alcohol_late. patch = nicotine patch worn overnight (night that ended this morning).',
 '- set_habit covers the rest: Read, Meditate, Money-producing work, Sunnah prayers (all 12 rawatib; Witr doesn’t count), Bed on time, extras.',
 '- Lifts in lb. Plate-loaded machines = total plates on both sides, bar or sled not counted. Dumbbells = per dumbbell. Bodyweight = 0. Band work (RipRight back clips etc.): w 0 and b = light or thick; band-only lifts mark Train a light day, not strength. Reuse the exact exercise name from his history when it is the same lift. Default location Heights Fitness unless he says home.',
@@ -112,6 +112,7 @@ function coachSnapshot(){
     thisWeek: weekTally(mondayOf(t)),
     salah: salahBrief(t, true),
     targets: T(),
+    eating: lightEatOn() ? {todayCalorieTarget:calTargetOf(t), todayIsLightEatingDay:isLightEat(t), lightEatingDaysUsedThisWeek:lightEatUsed(t) + (isLightEat(t) ? 1 : 0), lightEatingDaysPerWeek:lightEatCap(), plannedWeeklyAverage:Math.round(weekCalPlan()), lightDayCarbs:lightCarb()} : undefined,
     rank: {overall:rankTitle(st.rank.level), totalXP:st.rank.xp, sweepStreak:st.sweepRun, bestSweepStreak:st.bestRun},
     lifts: ls.groups.slice(0, 14).map(function(g){ return {exercise:g.name, location:g.location, last:g.last.date, working:workingText(g.prog.working), nextTarget:g.quest, addWeight:g.prog.addWeight || undefined, stalled:g.prog.stall || undefined}; }),
     strengthLevel: ls.level + ' (' + mooseRank(ls.level) + ', stage ' + mooseStage(ls.level).stage + ' of 3)',
@@ -155,14 +156,14 @@ function shortVal(k, v){ return Array.isArray(v) ? v.join('+') : typeof v === 'b
 /* ----- tools ----- */
 var COACH_TOOLS = [
 {name:'update_day', busy:'Logging',
- description:'Write check-in fields for one date: WHOOP numbers, food day totals, weight, waist, session, tags, patch, vape. Merges into what is already there; `clear` removes fields. Linked habits auto-score. Returns what was written and any habit changes.',
+ description:'Write check-in fields for one date: WHOOP numbers, food day totals, weight, waist, session, tags, patch, vape, and lightEat (a light eating day; see LIGHT EATING DAYS). Merges into what is already there; `clear` removes fields. Linked habits auto-score. Returns what was written and any habit changes.',
  schema:{type:'object', properties:{
    date:{type:'string', description:'YYYY-MM-DD'},
-   set:{type:'object', description:'field: value. Numbers: rec hrv rhr rr sleep inbed eff deep rem strain napMin cal pro carb fat fib sod meals weight waist (sleep and inbed in hours, deep/rem/napMin in minutes). Times "HH:MM": bed wake napStart first meal. sess: array of session keys. tags: array of tag keys. patch, vape: true/false.'},
+   set:{type:'object', description:'field: value. Numbers: rec hrv rhr rr sleep inbed eff deep rem strain napMin cal pro carb fat fib sod meals weight waist (sleep and inbed in hours, deep/rem/napMin in minutes). Times "HH:MM": bed wake napStart first meal. sess: array of session keys. tags: array of tag keys. patch, vape: true/false. lightEat: true marks the date a light eating day (Eat enough then scores against targets.calLight), false takes the mark off.'},
    clear:{type:'array', items:{type:'string'}, description:'Field names to remove.'}}, required:['date']},
  run:function(inp){
    var date = cDate(inp.date), set = inp.set && typeof inp.set === 'object' && !Array.isArray(inp.set) ? inp.set : {}, clear = Array.isArray(inp.clear) ? inp.clear.map(String) : [];
-   var allowed = CI_NUMS.concat(CI_TIMES, ['sess', 'tags', 'patch', 'vape']);
+   var allowed = CI_NUMS.concat(CI_TIMES, ['sess', 'tags', 'patch', 'vape', 'lightEat']);
    var old = metricsOf(date), m = clone(old), parts = [], sessDirty = false;
    Object.keys(set).forEach(function(k){
      if(allowed.indexOf(k) < 0) throw new Error('Unknown field "' + k + '". Allowed: ' + allowed.join(', '));
@@ -170,6 +171,11 @@ var COACH_TOOLS = [
      if(CI_NUMS.indexOf(k) >= 0){ var n = Number(v); if(v === '' || v === null || !Number.isFinite(n) || n < 0) throw new Error(k + ' must be a number.'); m[k] = n; }
      else if(CI_TIMES.indexOf(k) >= 0) m[k] = cTime(v);
      else if(k === 'patch' || k === 'vape') m[k] = cBool(v, k);
+     else if(k === 'lightEat'){
+       /* same guards as the Today button: on the day or after, Eat enough active, and the weekly cap */
+       if(cBool(v, k)){ if(!old.lightEat){ var lo = lightEatOpen(date); if(!lo.ok) throw new Error(lo.why); } m.lightEat = true; }
+       else delete m.lightEat;
+     }
      else if(k === 'sess'){
        var a = (Array.isArray(v) ? v : [v]).map(String).filter(Boolean);
        a.forEach(function(x){ if(!SESS.some(function(s){ return s.k === x; })) throw new Error('Unknown session "' + x + '". Use: ' + SESS.map(function(s){ return s.k; }).join(', ')); });
@@ -386,6 +392,7 @@ var COACH_TOOLS = [
    return {
      week:mon + ' to ' + addDays(mon, 6), complete:w.complete,
      averages:w.defs.map(function(r){ return {name:r.n, avg:sv(r.cur, r.dec), days:r.cur ? r.cur.n : 0, lastWeek:sv(r.prev, r.dec), target:r.t, unit:r.u}; }),
+     lightEatingDays:lightEatOn() ? {thisWeek:w.days.filter(function(d){ return isLightEat(d); }), perWeek:lightEatCap(), note:'The Calories and Carbs targets above are the average of each logged day’s own target, so light eating days are already counted at ' + T().calLight + '.'} : undefined,
      lateFood:w.food.late + ' of ' + w.food.n + ' nights (last week ' + w.foodPrev.late + ' of ' + w.foodPrev.n + ')',
      lateBed:w.bed.late + ' of ' + w.bed.n + ' nights (last week ' + w.bedPrev.late + ' of ' + w.bedPrev.n + ')',
      training:w.tally, trainingLastWeek:w.prevTally,
@@ -397,7 +404,7 @@ var COACH_TOOLS = [
    };
  }},
 {name:'set_targets', busy:'Changing targets',
- description:'Change his daily targets. Only when he explicitly asks to change one. Keys: cal pro proMax carb fat fib sod (numbers), lastMeal bed friBed satBed planBy ("HH:MM"; planBy = when the day’s task plan should be locked by), strengthPerWeek lightDays restDays trainPerWeek ripMin ripMax goalWeight startWeight. Prayer times: lat lng (decimal degrees, west and south negative), place (text, the name shown on the page), fajrAngle ishaAngle (degrees, ISNA 15), asrHanafi (0 standard, 1 Hanafi). Returns all targets.',
+ description:'Change his daily targets. Only when he explicitly asks to change one. Keys: cal (calories on a normal day) calLight (calories on a light eating day; must be under cal) lightEatPerWeek (how many light eating days a week he may pick, 0 turns them off) pro proMax carb fat fib sod (numbers), lastMeal bed friBed satBed planBy ("HH:MM"; planBy = when the day’s task plan should be locked by), strengthPerWeek lightDays restDays trainPerWeek ripMin ripMax goalWeight startWeight. Prayer times: lat lng (decimal degrees, west and south negative), place (text, the name shown on the page), fajrAngle ishaAngle (degrees, ISNA 15), asrHanafi (0 standard, 1 Hanafi). Returns all targets.',
  schema:{type:'object', properties:{changes:{type:'object', description:'key: new value'}}, required:['changes']},
  run:function(inp){
    var ch = inp.changes && typeof inp.changes === 'object' ? inp.changes : {}, keys = Object.keys(ch);
@@ -414,6 +421,8 @@ var COACH_TOOLS = [
      else { v = Number(v); if(!Number.isFinite(v) || v < 0) throw new Error(k + ' must be a number.'); }
      s2.targets[k] = v; labels.push(k + ' ' + v);
    });
+   if(('cal' in ch || 'calLight' in ch) && s2.targets.calLight >= s2.targets.cal) throw new Error('calLight (' + s2.targets.calLight + ') must be under cal (' + s2.targets.cal + '). A light eating day is a lower target, not a second full one.');
+   if('lightEatPerWeek' in ch && s2.targets.lightEatPerWeek > 3) throw new Error('lightEatPerWeek tops out at 3. More than that is a lower calorie target, not light days: change cal instead.');
    if('cal' in ch) s2.targets.calChangedOn = todayKey();
    state.settings = normalizeSettings(s2); recompute(); render(); saveSettings();
    addAct('Targets · ' + labels.join(', '), function(){ state.settings = normalizeSettings(old); recompute(); render(); saveSettings(); });
@@ -463,7 +472,7 @@ var TOOL_CUES = {
   build_log:/\bship|\bbuilt\b|\bbuild|launch|deploy|connect|learn|skill|website|\bsite\b|\bapp\b|system map/i,
   manage_habit:/habit|rest day|\bpass(es)?\b|life happens|medical|injur|\bsick\b|ladder|rename|\bpause|resume|exception/i,
   rewards:/reward|treat|prize|\bclaim/i,
-  set_targets:/target|calorie|kcal|protein|goal weight/i,
+  set_targets:/target|calorie|kcal|protein|goal weight|light (eating )?day/i,
   notes:/\bnotes?\b|remember|journal|write (this|that|it) down/i,
   export_data:/export|back ?up|download|\.zip|\bcsv\b/i,
   data_status:/storage|quota|space left|how much data|records|database/i,
@@ -1446,6 +1455,16 @@ COACH_RULES += '\n\n' + [
 '- What it does: holds the Train streak and the day sweep, pays 0 XP, does not use his weekly rest day, and stays out of the weekly full-rest count. Max medicalPer30 (3) per calendar month, resetting on the 1st (habits[].medicalLeftToday has what is left this month); after that he uses a normal rest or takes the miss.',
 '- Needed two or more days running, or with swelling, warmth, redness, numbness, or pain that is getting worse: tell him to get it seen (urgent care, doctor or PT) the same day. You are not a doctor.',
 '- If he trains after all, set_habit workout done replaces it. undone clears it and its reason.'
+].join('\n');
+
+COACH_RULES += '\n\n' + [
+'LIGHT EATING DAYS (Eat enough, since Dec 4 2026)',
+'- His plan: targets.cal on training days, targets.calLight on a light eating day, protein (targets.pro) the same every day. He gets targets.lightEatPerWeek light eating days a Monday-Sunday week and picks them himself; they are meant for his rest day and his light day. The live data has eating.todayCalorieTarget and how many are used.',
+'- He marks one with the Light day button on the Eat enough row on Today. You can do it too: update_day with set {lightEat: true} on that date (false takes it off). Only when he says the day is a light eating day. Never mark one on your own to turn a short day into a pass, and never on a strength day unless he asks for it.',
+'- When the week’s light days are used, say so plainly. The other days are full-target days: he can still take the one Life happens pass (set_habit eat rest) or take the miss.',
+'- On a light eating day Eat enough checks at calLight. Protein still has to land. Carbs come down to about eating.lightDayCarbs; the weekly review already holds each day to its own target, so compare his weekly calorie average with the target the review returns (about eating.plannedWeeklyAverage in a full week), not with targets.cal.',
+'- No making it up: calories skipped on a light day are not added to a training day. A training day is targets.cal, not more.',
+'- The monthly calorie rule moves cal and calLight together. If he asks to change one number, change that one with set_targets; calLight must stay under cal.'
 ].join('\n');
 
 export function openCoachWith(text){

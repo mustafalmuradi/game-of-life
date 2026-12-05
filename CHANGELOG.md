@@ -3,6 +3,77 @@
 What changed in the app, newest first. Started Nov 26 2026; for anything earlier, read `git log` and the dated
 sections of `README.md`.
 
+## 2026-12-04 · Light eating days
+
+Eat enough used to hold every day to one number. Now a day can be marked a light eating day and is held to a
+lower one. Guide: `README.md`, "Light eating days".
+
+### Added
+
+- **Two calorie targets.** `cal` 3,274 on a normal day, `calLight` 2,700 on a light eating day, up to
+  `lightEatPerWeek` (2) a Monday-Sunday week. Protein stays 190g every day. A full week with both used averages
+  about 3,110.
+- **A "Light eating day" button on the Eat enough row**, today only. Tap it and the row reads 2,700+, the count
+  of light days left goes down, and the button becomes "Undo light day". The toast has an Undo.
+- **The Coach can mark one too**: `update_day` with `set {lightEat: true}` (false takes it off), with the same
+  guards as the button. Its rules say when: only when he says the day is a light eating day, never to turn a
+  short day into a pass. Its live data has today's target and how many are used.
+- **Targets card** lists both numbers, the weekly average, and light-day carbs (about 330g).
+- `test/light-eat.mjs`, in `npm test`: scoring in both orders (mark then log, log then mark), the weekly cap, a
+  future date, the weekly review and the monthly rule on a week eaten to plan, the Coach's guards, the off
+  switch, and the button and Targets card in a browser at phone width.
+
+### Changed
+
+- **Eat enough is scored against the day's own target.** 2,750 on a light eating day checks it; on a normal day
+  it does not. Taking the mark off a day re-scores it at 3,274.
+- **Weekly review**: the Calories and Carbs rows compare the average with the average of each logged day's own
+  target, and the Calories row says how many light eating days the week had. With nothing marked the numbers are
+  the same as before.
+- **Monthly calorie rule**: "you averaged X against Y" uses the same per-day targets, and its button now moves
+  `cal` and `calLight` by the same 200.
+- `habitTarget(h, d)` takes the date. `set_targets` accepts `calLight` and `lightEatPerWeek`, and refuses a
+  `calLight` at or over `cal`.
+- `test/medical-rest.mjs`: the last check placed three Medical Rest days by counting back from today, which only
+  landed in the same calendar month after the 20th, so it failed for the first three weeks of every month. It
+  now places them inside today's month.
+- The harness baseline was re-recorded for this release and the Photos one together. Step by step against `main`
+  the differences are: the Photos tab, panel and its empty cache; the "Progress photos due" line on the watch
+  list; the two new targets in settings; the light-days count and the button on the Eat enough row; and the
+  Targets card. Nothing else moved.
+
+### Not changed
+
+- XP, streaks, clean sweeps, and Eat enough's one Life happens pass a week.
+- Days already logged: nothing is marked retroactively, so every past day is still a 3,274 day.
+- The protein, fiber and sodium targets.
+
+### Known
+
+- Light-day carbs (about 330g) are worked out, not set: the calories that come off are taken from carbs and fat
+  in proportion, with protein held. There is no separate fat target for a light day on the page.
+- The button is on today only. A light eating day he forgot to mark goes through the Coach.
+- `test/header-fit.mjs` skips itself where the web fonts cannot load; it was skipped on the machine this release
+  was tested on.
+
+## 2026-11-29 · Progress photos
+
+Live since Nov 29 (artifact version `1795953721-7e49`); in the repo with the Dec 4 release. Guide: `README.md`,
+"Progress photos".
+
+### Added
+
+- **Body → Photos.** A timeline of photo sets (front, side, back, optional left side), a side-by-side compare of
+  any two sets with the weigh-in and waist from those days, and a before/after export as a 4:5 or 9:16 JPEG.
+- **Photo day**: the first Sunday of a month, 21 or more days after the last set. When one is due, the Body
+  watch list says so.
+- Coach: `navigate` can open the view, and the data export lists the photo sets.
+
+### Known
+
+- No test of its own yet; the harness covers the tab, the panel and the watch-list line.
+- `photos.js` reads and writes its own collection and the asset store directly, outside `store.js`.
+
 ## 2026-11-27 · The backdrop charges up with your day
 
 The backdrop used to look the same all day and turn gold on a clean sweep. Now it follows today's habits on the
