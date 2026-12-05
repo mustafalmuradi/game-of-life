@@ -15,7 +15,7 @@ import { ensureToday, renderTasksCard } from './tasks.js';
 import { rawatibLine, rawatibOf, renderSalah, SUNNAH_ID } from './salah.js';
 import { renderWind } from './winddown.js';
 import { renderCal } from './calendar.js';
-import { renderStacks } from './stacks.js';
+import { easierLines, swipeBtn, swipedId } from './stacks.js';
 
 /* ---------- mutations ---------- */
 export function mutateDay(date, fn, opts){
@@ -269,7 +269,7 @@ function renderHabits(){
     if(isMed){ var mWhy = doc.m && doc.m.medical && doc.m.medical.why; restText += ' · Medical rest' + (mWhy ? ': ' + String(mWhy).slice(0, 80) : ''); }
     var restKind = doc && doc.rest && doc.rest[hb.id] === 'light' ? 'light day' : isLife ? 'Life happens pass' : rw.undo;
     var art = emblem(habitArt(hb), done ? 'solid' : 'glass', {pop: done && ui.popSeg === hb.id, key: 'h:' + hb.id}), ck = 'check' + (art ? ' has-art' : '');
-    h += '<article class="habit' + (done || restLogged ? ' is-done' : '') + (rested && !restLogged ? ' is-rest' : '') + (ui.popSeg === hb.id && done ? ' just-done' : '') + '" style="--hc:var(--h-' + hb.color + ')">' +
+    h += '<article class="habit' + (done || restLogged ? ' is-done' : '') + (rested && !restLogged ? ' is-rest' : '') + (ui.popSeg === hb.id && done ? ' just-done' : '') + (swipedId() === hb.id ? ' is-swiped' : '') + '" data-hid="' + esc(hb.id) + '" style="--hc:var(--h-' + hb.color + ')">' +
       (isMed ? '<button class="' + ck + '" type="button" aria-pressed="true" aria-label="' + esc('Medical rest, set by Coach: ' + hb.name) + '">' :
       restLogged ? '<button class="' + ck + '" type="button" data-act="rest" data-h="' + esc(hb.id) + '" aria-pressed="true" aria-label="' + esc('Undo ' + restKind + ': ' + hb.name) + '">' :
       '<button class="' + ck + '" type="button" data-act="toggle" data-h="' + esc(hb.id) + '" aria-pressed="' + done + '" aria-label="' + esc((done ? 'Undo ' : 'Mark done: ') + hb.name) + '">') + art + '<svg viewBox="0 0 24 24">' + ICON.check + '</svg></button>' +
@@ -284,6 +284,7 @@ function renderHabits(){
       });
       h += '</div>';
     }
+    h += easierLines(hb, d); // "Want to make it easier?": what this habit is tied to, one small check each (features/stacks.js)
     h += '</div><div class="habit-side">';
     if(rested){
       var isLight = !!(doc && doc.rest && doc.rest[hb.id] === 'light'), lightPaid = !!(bd && bd.light && bd.light.indexOf(hb.id) >= 0), fullPaid = !!(bd && bd.full && bd.full.indexOf(hb.id) >= 0);
@@ -307,13 +308,13 @@ function renderHabits(){
     else {
       var capH = capOf(hb), maxed = ex.length >= capH;
       if(leMarked) h += '<span class="rest-tag light">Light day</span>' + (d === today ? leBtn : '');
-      if(capH === 0){ h += '</div></article>'; return; }
+      if(capH === 0){ h += '</div>' + swipeBtn(hb) + '</article>'; return; }
       h += '<button class="extra-btn" type="button" data-act="open-extra" data-h="' + esc(hb.id) + '"' + (maxed ? ' disabled' : '') + '>' + (maxed ? 'Maxed' : '+ Extra') + '</button>';
       h += '<span class="pips" aria-label="' + ex.length + ' of ' + capH + ' extras">';
       for(var i=0;i<capH;i++) h += '<i class="' + (i < ex.length ? 'on' : '') + '"></i>';
       h += '</span>';
     }
-    h += '</div></article>';
+    h += '</div>' + swipeBtn(hb) + '</article>'; // the button a slide to the right uncovers
   });
   if(!act.length) h = '<p class="nudge">No active habits. Tap the sliders at the top to add or resume one.</p>';
   if(act.length > 1) h += '<div class="hq-ro-foot"><button class="link-btn" type="button" data-act="hq-reorder">Reorder habits</button></div>';
@@ -329,7 +330,7 @@ function renderHabits(){
 }
 
 /* the Today tab renders its cards in page order; render() calls this through the registry */
-function renderToday(){ ensureToday(); renderWind(); renderWeek(); renderDay(); renderSalah(); renderCal(); renderHabits(); renderStacks(); renderTasksCard(); renderSync(); }
+function renderToday(){ ensureToday(); renderWind(); renderWeek(); renderDay(); renderSalah(); renderCal(); renderHabits(); renderTasksCard(); renderSync(); }
 registerTab('today', renderToday);
 
 /* planned late nights: the Bed on time line, and whether one can still be planned for d */

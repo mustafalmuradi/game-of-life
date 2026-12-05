@@ -42,7 +42,7 @@ node test/salah.mjs   # the prayer-time engine against reference values
 node test/theme-flip.mjs   # the header light/dark button (part of npm test)
 node test/ambient-charge.mjs   # the backdrop's charge and the ring (part of npm test)
 node test/light-eat.mjs    # light eating days: scoring, weekly cap, review, Coach, the Today button (part of npm test)
-node test/stacks.mjs       # habit stacks: build, While/After, check-off, Check both, streak, edit, delete (part of npm test)
+node test/stacks.mjs       # "Want to make it easier?": the slide on a habit row, the sheet, the lines and their checks (part of npm test)
 node test/header-fit.mjs   # the header at every width, real fonts (part of npm test; see "Header fit")
 ```
 
@@ -88,39 +88,39 @@ Two calorie targets instead of one. `targets.cal` (3,274) is a normal day; `targ
 - **Not changed:** XP, streaks, the one Life happens pass a week on Eat enough, and the protein target.
 - Test: `test/light-eat.mjs`.
 
-## Habit stacks (Today card, Dec 5 2026)
+## "Want to make it easier?" (habit stacking on the habit row, Dec 5 2026)
 
-Habit stacking: hang a habit or an action on something he already does, so the old one triggers the new one. A stack is
-a chain. The first node is the **anchor**; every later node hangs off the node before it, either **While** (at the same
-time, so it shares that node's step) or **After** (right after, so it opens the next step). No XP: a stack only has a streak.
+Habit stacking, built into the habit list: tie a habit to something he already does, so the old thing triggers it.
+There is no card or section of its own. (The first version earlier that day was a separate Habit stacks card with chains;
+he asked for it to live on the habit instead, and it was replaced the same day.)
 
-- **Where it lives.** `settings.stacks` in the settings doc (the field is absent until he builds one), normalised by
-  `normalizeStack()` in `core/state.js`: `{id, name, since, createdAt, nodes:[{id, t, ref | label, mode, since}]}`.
-  `t: 'habit'` + `ref` = a tracked habit; `t: 'act'` + `label` = a plain action (brush teeth, make coffee).
-  `mode` is `null` on the anchor, else `'while'` or `'after'`. Limits: `STACK_MAX` 12 stacks, `STACK_NODES_MAX` 8 nodes.
-- **A habit node is the habit.** Its check calls `toggleHabit()`: same XP, same streak, same sweep, and the Today
-  habit row and the chain always agree. A resting habit (rest day, light day, pass, Medical Rest) shows as "Rest day",
-  cannot be tapped from the chain, and counts as held.
-- **An action's check** lives on the day doc as `m.stk[nodeId] = timestamp` (removed when unchecked, so no empty object
-  is left behind). The check-in sheet clones `m`, so it survives a check-in edit. It never touches XP.
-- **Check both.** A While step with two or more open nodes offers one button that checks all of them in one write
-  (`stackCheckStep`).
-- **Streak** (`stackStreak`): days in a row every live node was held, ending today, or yesterday while today is still
-  open. `since` on the stack and on each node keeps it honest: it never reaches back before the stack was built, and a
-  link added later does not rewrite the days before it. A node whose habit is paused or gone is left out for that day.
-- **The card** (`#stacks`, after the wind-down card) shows each chain on a numbered rail with the next open step lit.
-  Hidden on future days, like the habit checks. Past days can be checked.
-- **The builder** (`#stack-sheet`): pick the anchor (a habit chip, or type any action), pick While or After, pick or
-  type what to hang on it, repeat. Each link has a pill that flips While/After and an x. Return in the text field adds
-  the link and keeps the sheet open; Save adds anything still typed, then saves. Typing a tracked habit's exact name
-  uses that habit. Delete takes two taps and the toast has Undo.
-- **Coach:** reads them (`habitStacks` in the live data: name, chain, done today, streak). It has no tool that builds,
-  edits or checks one, and its rules say so. `m.stk` is left out of its day summary.
-- **Not built:** XP or combo bonuses, calendar events, reordering links (remove and re-add), a Coach tool, a CSV column
-  (`data.json` carries both `settings.stacks` and the day marks).
-- **Old open pages.** A page still running the version before this one drops `stacks` if it saves settings (the same
-  is true of any settings field added later). Open pages update on their own; nothing to do unless a stack vanishes.
-- Code: `features/stacks.js`, `css/stacks.css`. Test: `test/stacks.mjs` (in `npm test`).
+- **The slide.** On Today, slide a habit row to the right and a button comes out from the left edge:
+  **Want to make it easier?** Slide back, tap the row, or touch anywhere else to close it. It works with a finger, a
+  mouse drag, and the keyboard (Tab reaches the button and the row slides open). Up-and-down still scrolls the page
+  (`touch-action: pan-y`). A slide never checks the habit under the finger: the click that ends it is swallowed.
+  Not on future days, and not in Reorder mode.
+- **The sheet** (`#stack-sheet`, "Make it easier"): type the thing he already does, pick **While** (same time) or
+  **After** (right after), Add. Up to `EASIER_MAX` (3) per habit. Each has a pill that flips While/After and an x.
+  Return adds and keeps the sheet open; Save adds anything still typed, then saves. Removing the last one and saving
+  removes it from the habit.
+- **On the row.** Each tie is a line under the habit's target, e.g. `[ ] WHILE Shower`, with its own small square
+  check. The check is its own thing: it does not check the habit, pays no XP, and has no streak. The habit's round
+  check, XP and streak are unchanged.
+- **Where it lives.** `settings.stacks` in the settings doc (absent until one exists), normalised by
+  `normalizeStack()` in `core/state.js`: one stack per habit, `{id, name, since, createdAt, nodes}`. `nodes[0]` is the
+  habit (`{t:'habit', ref}`); every node after it is a tie (`{id, t:'act', label, mode:'while'|'after', since}`).
+  `since` keeps a tie added today off the days before it. A stack of any other shape is ignored by the page.
+  The two stacks he built in the first version already had this shape, so they carried over as they were.
+- **A tie's check** is `m.stk[nodeId] = timestamp` on the day doc (removed when unchecked, so no empty object is left).
+  The check-in sheet clones `m`, so it survives a check-in edit.
+- **Coach:** reads them (`habitStacks` in the live data: habit, what it is tied to, checked today). It has no tool
+  that adds, edits or checks one, and its rules say so. `m.stk` is left out of its day summary.
+- **Not built:** tying a habit to another habit (typed text only, his call), XP, a streak for the ties, a Coach tool,
+  a CSV column (`data.json` carries `settings.stacks` and the day marks).
+- **Old open pages.** A page still running a version from before Dec 5 drops `stacks` if it saves settings (true of
+  any settings field added later). Open pages update on their own.
+- Code: `features/stacks.js` (the slide, the lines, the sheet), two hooks in `features/today.js` (`easierLines`,
+  `swipeBtn`), `css/stacks.css`. Test: `test/stacks.mjs` (in `npm test`).
 
 ## Progress photos (Body section, Nov 29 2026)
 

@@ -1,78 +1,37 @@
-/* Habit stacks: the Today card (each chain on a rail, one numbered step per "after", "while" nodes sharing a step) and the builder sheet. */
-.stacks-card{overflow:hidden}
-.sk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:14px 16px 10px}
-.sk-head .eyebrow{margin-bottom:2px}
-.sk-sum{font-size:13px;color:var(--muted)} .sk-sum b{color:var(--ink)}
-.sk-empty{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:2px 16px 16px}
-.sk-formula{font-size:15px;color:var(--ink-2)}
-.sk-formula b{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink)}
-.sk-formula i{font-style:normal;font-weight:700;color:var(--ink);border-bottom:2px solid var(--line)}
-.sk-empty .primary{margin-top:8px}
+/* "Want to make it easier?": the slide on a habit row, the tie lines under a habit, and the sheet. */
 
-.sk{border-top:1px solid var(--line);padding:12px 14px 14px 16px;position:relative;transition:background .3s}
-.sk.is-done{background:color-mix(in srgb,var(--gold) 7%,transparent)}
-.sk-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.sk-top h3{font-size:16px;font-weight:800;letter-spacing:-.01em;margin-right:auto;min-width:0;overflow-wrap:anywhere}
-.sk-top .link-btn{align-self:center;padding:6px 0 6px 6px}
-.sk-count{font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
-.sk.is-done .sk-count{color:var(--gold-ink)}
-.sk-off{margin-top:4px}
+/* ---------- the slide: the row moves right and uncovers a button parked off its left edge ---------- */
+#habits{--sw:176px} /* how far a row slides (features/stacks.js SLIDE) */
+.habit[data-hid]{touch-action:pan-y;transition:background .3s,transform .28s var(--ease)} /* up and down still scrolls the page; sideways is ours */
+.habit.is-swiped,.habit[data-hid]:has(>.hsw:focus-visible){transform:translateX(var(--sw))}
+.habit.is-swiping{transition:background .3s;-webkit-user-select:none;user-select:none}
+.habit>.hsw{position:absolute;right:100%;top:0;bottom:0;width:var(--sw);border:0;border-radius:0;background:var(--grad);color:#fff;font-weight:800;font-size:14.5px;line-height:1.25;text-align:left;padding:0 14px 0 18px;display:flex;align-items:center;letter-spacing:.01em}
+.habit>.hsw:focus-visible{outline-offset:-4px;outline-color:#fff}
+.habit>.hsw:active{filter:brightness(1.1)}
+@media (prefers-reduced-motion:reduce){.habit[data-hid]{transition:none}}
 
-.sk-rail{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column}
-.sk-step{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;position:relative;padding-bottom:12px}
-.sk-step:last-child{padding-bottom:0}
-.sk-step::before{content:"";position:absolute;left:12px;top:30px;bottom:0;width:2px;border-radius:2px;background:var(--line);transition:background .3s}
-.sk-step:last-child::before{display:none}
-/* from step 2 on, the "After that" label sits above the nodes: the number drops to stay level with its first check, and a short piece of rail bridges the gap */
-.sk-step:not(:first-child) .sk-num{margin-top:24px}
-.sk-step:not(:first-child)::before{top:50px}
-.sk-step:not(:first-child)::after{content:"";position:absolute;left:12px;top:0;height:24px;width:2px;border-radius:2px;background:var(--line);transition:background .3s}
-.sk-step.is-done + .sk-step::after{background:var(--accent)}
-.sk-step.is-done::before{background:var(--accent)}
-.sk-num{width:26px;height:26px;margin-top:4px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--muted);border:2px solid var(--line);background:var(--surface);position:relative;transition:background .3s,border-color .3s,color .3s,box-shadow .3s}
-.sk-step.is-done .sk-num{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.sk-step.is-next .sk-num{border-color:var(--accent);color:var(--accent-ink);box-shadow:var(--glow)}
-.sk-body{min-width:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-.sk-link,.sk-join{font-family:var(--font-mono);font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.sk-nodes{display:flex;flex-direction:column;gap:5px;width:100%}
-.sk-join{padding-left:46px;color:var(--accent-ink)}
-.sk-node{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;min-height:34px}
-.sk-txt{padding-top:7px} .sk-node .sk-tag{margin-top:7px}
-.sk-txt:has(small){padding-top:0}
-.sk-check{width:34px;height:34px;border-radius:50%;border:2.5px solid var(--hc);background:transparent;display:grid;place-items:center;padding:0;position:relative;transition:background .2s ease,transform .3s var(--spring),box-shadow .3s}
-.sk-check::after{content:"";position:absolute;inset:-7px} /* a 48px target around a 34px ring */
-.sk-check svg{width:16px;height:16px;fill:none;stroke:var(--hc);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:.3;transition:opacity .15s}
-.sk-check:hover:not(:disabled){box-shadow:0 0 0 4px color-mix(in srgb,var(--hc) 18%,transparent)}
-.sk-check:active:not(:disabled){transform:scale(.88)}
-.sk-check:disabled{cursor:default}
-.sk-node.is-done .sk-check{background:var(--hc);box-shadow:0 6px 14px -8px var(--hc)}
-.sk-node.is-done .sk-check svg{stroke:var(--on-hc);opacity:1}
-.sk-node.is-rest .sk-check{border-style:dashed;opacity:.6}
-.sk-txt{min-width:0;display:flex;flex-direction:column;gap:1px}
-.sk-txt b{font-size:14.5px;font-weight:700;overflow-wrap:anywhere}
-.sk-txt small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-.sk-node.is-done .sk-txt b{color:var(--ink-2);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--hc) 55%,transparent);text-decoration-thickness:2px}
-.sk-tag{font-family:var(--font-mono);font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent-soft);border-radius:99px;padding:3px 8px;white-space:nowrap}
-.sk-both{margin-left:46px}
+/* ---------- tie lines under a habit ---------- */
+.hstk{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:4px}
+.hstk-li{display:flex;align-items:center;gap:8px;min-height:32px;max-width:100%;border:0;background:none;padding:3px 6px 3px 0;text-align:left;border-radius:10px}
+.hstk-ck{width:22px;height:22px;flex:none;border-radius:7px;border:2px solid var(--hc);display:grid;place-items:center;transition:background .2s ease,transform .3s var(--spring)}
+.hstk-ck svg{width:12px;height:12px;fill:none;stroke:var(--on-hc);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .15s}
+.hstk-li:active .hstk-ck{transform:scale(.86)}
+.hstk-li.is-done .hstk-ck{background:var(--hc)}
+.hstk-li.is-done .hstk-ck svg{opacity:1}
+.hstk-mode{flex:none;font-family:var(--font-mono);font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent-soft);border-radius:99px;padding:3px 7px}
+.hstk-what{min-width:0;font-size:13px;font-weight:600;color:var(--ink-2);overflow-wrap:anywhere}
+.hstk-li.is-done .hstk-what{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--hc) 55%,transparent)}
 
-/* ---------- builder sheet ---------- */
+/* ---------- the sheet ---------- */
 .sk-form{display:flex;flex-direction:column;gap:14px}
 .sk-draft{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .sk-drow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 8px 9px 12px;border:2px solid var(--line);border-left:4px solid var(--hc);border-radius:14px;background:var(--surface-2)}
+.sk-txt{min-width:0}
+.sk-txt b{font-size:14.5px;font-weight:700;overflow-wrap:anywhere}
 .sk-flip{font-family:var(--font-mono);font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;min-width:62px;min-height:32px;border:2px solid var(--accent);background:var(--accent-soft);color:var(--accent-ink);border-radius:99px;padding:5px 9px;transition:transform .2s var(--spring)}
 .sk-flip:active{transform:scale(.94)}
 .sk-x{width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;padding:0;transition:background .2s,color .2s}
 .sk-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 .sk-x svg{width:14px;height:14px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round}
 .sk-pick{display:flex;flex-direction:column;gap:10px}
-.sk-seg,.sk-chips{display:flex;flex-wrap:wrap;gap:8px}
-.sk-chip{display:inline-flex;align-items:center;gap:7px;border:2px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 13px 7px 10px;font-size:13.5px;font-weight:700;color:var(--ink);transition:transform .2s var(--spring),border-color .2s}
-.sk-chip i{width:10px;height:10px;border-radius:50%;background:var(--hc);flex:none}
-.sk-chip:hover{border-color:var(--hc)}
-.sk-chip:active{transform:scale(.95)}
-.sk-name{display:flex;flex-direction:column;gap:6px}
-.sk-name input{border:2px solid var(--line);background:var(--surface-2);border-radius:14px;padding:11px 13px;font-size:15px;min-width:0;transition:border-color .2s,box-shadow .2s}
-.sk-name input:focus{border-color:var(--accent);box-shadow:var(--glow);outline:0}
-.sk-form .sheet-actions{flex-wrap:wrap}
-.sk-del{margin-right:auto;color:var(--pr)}
-.primary.sk-idle{opacity:.5;box-shadow:none}
+.sk-seg{display:flex;flex-wrap:wrap;gap:8px}
