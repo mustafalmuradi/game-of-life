@@ -1,5 +1,5 @@
 {
- "recorded": "2026-12-05T19:04:18.555Z",
+ "recorded": "2026-12-05T19:16:00.606Z",
  "frozenClock": "2026-10-07T15:30:00-04:00",
  "steps": {
   "10": {
@@ -244,23 +244,23 @@
   },
   "58": {
    "name": "progress: hover chart bar",
-   "sha": "8ad526517ecee93a2eba82ae93d8049e084616aed21e37df29a79327dca5ef32",
-   "bytes": 271711
+   "sha": "a6f5d1ac67a1f6a58d3353f0b4d0ea2ed3545f2b6954d0769889a0bd41ce786f",
+   "bytes": 271721
   },
   "59": {
    "name": "progress: click heatmap cell",
-   "sha": "3499f50bed843ad843a05cd914f2ba60d450d474059de3298da5df0807e248f2",
-   "bytes": 271818
+   "sha": "fff3dc19923cd8ef95e8d7cd7036903f7181b686361863d37f27664bdaf4ad14",
+   "bytes": 271828
   },
   "60": {
    "name": "progress: set a reward",
-   "sha": "ca7a595b525a8dbbb0ab906a1850c90a5e7955799f2a794821d5a3ee1635b86f",
-   "bytes": 277419
+   "sha": "fe2ac97b038146f76f52a16a2ee707aa1b3979d733498ede3df869e83f59551f",
+   "bytes": 277429
   },
   "61": {
    "name": "progress: open day from heatmap",
-   "sha": "e09429c468478d360a4811d16a51a9491c26e02f727fa3b0899786ba916a4b94",
-   "bytes": 273081
+   "sha": "d586e5ac919026bc5dd2844ca2a6d158cd7cc4bd4104cedc9ee3c2761d5796ef",
+   "bytes": 273091
   },
   "62": {
    "name": "build: select a node",
@@ -304,63 +304,63 @@
   },
   "70": {
    "name": "coach: send a message (scripted tool call)",
-   "sha": "b9baa70b01ab4b6127cadc462b236a9f38b5c9fe2ac25d1c231a4e01cdc02c24",
-   "bytes": 281914
+   "sha": "9f12aecd5438d70a5f87cc8356d8d5e6d3a319be62f6683d20ba9c65d53678c6",
+   "bytes": 281920
   },
   "71": {
    "name": "coach: undo the change",
-   "sha": "0b2c01846681d674733ae8a2d2e7ef63cd1321bbf84abd78b7eb42316c1043a5",
-   "bytes": 281798
+   "sha": "d9f56bbeaf7e66dce046620e13796cee2a5548eee4c3e2179206261f41eb04ca",
+   "bytes": 281804
   },
   "72": {
    "name": "coach: send another (plain answer)",
-   "sha": "3def506d96332271359486e7f9ec429df0dc85e6a07fe85cb42eef34b39816c0",
-   "bytes": 283559
+   "sha": "f4b8dac253b1d8fda5009bb4220a370d4c4e5fa993c93612f75a746592f9b9ce",
+   "bytes": 283565
   },
   "73": {
    "name": "coach: new chat, close",
-   "sha": "ec9f34cb33877e4292a5b53a67d9eefb588e85325cb4a3a645875cbdd275f6bc",
-   "bytes": 282803
+   "sha": "b1ca880485b03fdca8dd5c65403555115bc9a21e2dde8acc06bc0f4238b53634",
+   "bytes": 282809
   },
   "74": {
    "name": "cloud write fails once, then retries",
-   "sha": "ff3f8844964b9f255363af2e920462943ee8adb42d09dea122c16e30f56f511b",
-   "bytes": 286538
+   "sha": "bd9111525c8d6c6411c67662cb4b95514bfb1bffd07f54873549b411d02618a5",
+   "bytes": 286544
   },
   "75": {
    "name": "midnight rollover",
-   "sha": "7565d13f20b53f4cecfe41b29c7ac109d5596a822953a56ebb744b165f48724b",
-   "bytes": 286680
+   "sha": "df44192ae5ec5c8f0f633f6c45d88e2ca6dcb5309ae86214c74cc5409f0a1286",
+   "bytes": 286686
   },
   "76": {
    "name": "wind-down: card shows past bedtime after midnight",
-   "sha": "31e1bd67c15a33b36339b36c53ee90e2d0c2731cd642dc90e991d9ab5f6a6bb8",
-   "bytes": 296412
+   "sha": "32228f11765fc09dd3ed7b33b091411241914786f3f6f5d7a8ddc09022c46dea",
+   "bytes": 296418
   },
   "77": {
    "name": "wind-down: life happens pass (Bed on time keeps its points)",
-   "sha": "36fe30e0ce9f1d25e313cee72839b034b2bcd33034d39cef189ca1c6c42e4939",
-   "bytes": 296576
+   "sha": "76fafdbe2c0001c2a05abdb9b28391e890b0515db780faa1eee0b70487e0cf6c",
+   "bytes": 296582
   },
   "78": {
    "name": "wind-down: undo the pass, then take it again",
-   "sha": "36fe30e0ce9f1d25e313cee72839b034b2bcd33034d39cef189ca1c6c42e4939",
-   "bytes": 296576
+   "sha": "76fafdbe2c0001c2a05abdb9b28391e890b0515db780faa1eee0b70487e0cf6c",
+   "bytes": 296582
   },
   "79": {
    "name": "wind-down: in bed now logs the bedtime (late, but the pass holds the points)",
-   "sha": "1dc76dba475b986b4952e8a8a6068327d00d55922c510a8398f79d0b5db50d03",
-   "bytes": 295896
+   "sha": "4fd7d833ca1b757901fbb2bf249aa9a89d07412a97045f4013069cca2446d61d",
+   "bytes": 295902
   },
   "80": {
    "name": "wind-down: undo brings the card back",
-   "sha": "7e5233435ff83d4844d209fd98313c40aff90b5642f0fec5afcf99e4e76cd4ba",
-   "bytes": 296439
+   "sha": "601cbbcabc4f99595fe05ff8c5484e00c63ec08c60678fcbe9f60e4335c0be13",
+   "bytes": 296445
   },
   "81": {
    "name": "wind-down: in bed now, for real",
-   "sha": "1dc76dba475b986b4952e8a8a6068327d00d55922c510a8398f79d0b5db50d03",
-   "bytes": 295896
+   "sha": "4fd7d833ca1b757901fbb2bf249aa9a89d07412a97045f4013069cca2446d61d",
+   "bytes": 295902
   },
   "82": {
    "name": "reload: cache round-trip",

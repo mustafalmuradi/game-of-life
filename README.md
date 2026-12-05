@@ -67,7 +67,9 @@ things, no ERROR and no console lines), read the diffs, then
 in sandboxes that block Google Fonts). `TZ` is America/New_York, the zone the tests assume. The runner is pinned to Ubuntu 24.04: Playwright 1.56 (the
 version in `package-lock.json`) has no Chromium for 26.04, so move the two forward together. The harness compares against
 the committed `test/baseline/hashes.json`; the screenshot comparison skips itself because baseline screenshots are not
-committed. When a run fails, `test/out/` is attached to it as an artifact for 7 days. A red run means: do not merge.
+committed. Two inline sizes that are measured from text (the chart tooltip's position, the Coach box's height) are left out
+of the snapshots, because they follow each machine's fallback font; `header-fit` turns glyph hinting off so widths match
+what a phone draws. When a run fails, `test/out/` is attached to it as an artifact for 7 days. A red run means: do not merge.
 
 ## Coach and data
 
