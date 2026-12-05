@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/progress.css">
 <link rel="stylesheet" href="css/lifts.css">
 <link rel="stylesheet" href="css/body.css">
+<link rel="stylesheet" href="css/photos.css">
 <link rel="stylesheet" href="css/build.css">
 <link rel="stylesheet" href="css/coach.css">
 <link rel="stylesheet" href="css/tasks.css">
@@ -51,6 +52,7 @@
     <button type="button" role="tab" id="tab-tasks" data-tab="tasks" aria-selected="false" aria-controls="view-tasks">Tasks</button>
     <button type="button" role="tab" id="tab-body" data-tab="body" aria-selected="false" aria-controls="view-body" hidden>Body</button>
     <button type="button" role="tab" id="tab-lifts" data-tab="lifts" aria-selected="false" aria-controls="view-lifts" hidden>Lifts</button>
+    <button type="button" role="tab" id="tab-photos" data-tab="photos" aria-selected="false" aria-controls="view-photos" hidden>Photos</button>
     <button type="button" role="tab" id="tab-progress" data-tab="progress" aria-selected="false" aria-controls="view-progress" hidden>Progress</button>
     <button type="button" role="tab" id="tab-build" data-tab="build" aria-selected="false" aria-controls="view-build" hidden>Build</button>
   </div>
@@ -69,6 +71,7 @@
     <section id="view-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden></section>
     <section id="view-lifts" role="tabpanel" aria-labelledby="tab-lifts" hidden></section>
     <section id="view-body" role="tabpanel" aria-labelledby="tab-body" hidden></section>
+    <section id="view-photos" role="tabpanel" aria-labelledby="tab-photos" hidden></section>
     <section id="view-progress" role="tabpanel" aria-labelledby="tab-progress" hidden></section>
     <section id="view-build" role="tabpanel" aria-labelledby="tab-build" hidden></section>
   </main>
@@ -222,6 +225,14 @@
     <div class="grip"></div>
     <div class="sheet-head"><h3 id="tk-h">Task</h3><span class="muted small">No XP · pure data</span></div>
     <form id="tk-form" class="lift-form" novalidate autocomplete="off"></form>
+  </div>
+</div>
+
+<div class="sheet-back" id="photo-sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ph-title">
+    <div class="grip"></div>
+    <div class="sheet-head"><h3 id="ph-title">New photo set</h3><span class="muted small">Private</span></div>
+    <form id="ph-form" class="lift-form" novalidate autocomplete="off"></form>
   </div>
 </div>
 
