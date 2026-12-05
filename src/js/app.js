@@ -23,6 +23,7 @@ import { lifeHappens, logInBed, windTick } from './features/winddown.js';
 import { gymInit, restPick, restReset, restToggle } from './features/gym.js';
 import { calConnect, calInit, calTick } from './features/calendar.js';
 import { applyTheme, flipTheme, renderThemeRow, setThemePref, themeTick } from './features/theme.js';
+import { bindPhotos, initPhotos } from './features/photos.js';
 
 /* ---------- events ---------- */
 function bind(){
@@ -223,11 +224,13 @@ state.mode = sync.lsOK ? 'local' : 'memory';
 recompute();
 bind();
 bindCoach();
+bindPhotos();
 gymInit();
 render();
 /* the boot screen stays exactly until the first render is on screen, then fades (no fixed timer) */
 requestAnimationFrame(function(){ requestAnimationFrame(bootDone); });
 connectCloud();
 calInit();
+initPhotos();
 initCoach();
 initCoach2();

@@ -63,7 +63,10 @@ tryRun({ date:today, habit:'workout', status:'undone' });
 const doc2 = st.state.days[today];
 if (doc2 && ((doc2.rest && doc2.rest.workout) || (doc2.m && doc2.m.medical))) fails.push('undone should clear the Medical Rest and its reason');
 // cap: 3 already inside the window -> refused
-st.state.days = {}; [3, 10, 20].forEach((n) => { const d = addDays(today, -n); st.state.days[d] = st.normalizeDay({ date:d, rest:{ workout:'medical' }, m:{ medical:{ why:'x' } } }, d); }); stats.recompute();
-if (!tryRun({ date:today, habit:'workout', status:'medical', why:'another injury here' })) fails.push('Coach must refuse a 4th Medical Rest inside 30 days');
+// the cap is per calendar month (Nov 17 2026), so the three earlier ones are placed inside today's month whatever the date is
+// (days back from today only landed in the same month after the 20th, which made this check fail early in a month)
+const inMonth = [1, 2, 3, 4].map((n) => today.slice(0, 8) + String(n).padStart(2, '0')).filter((d) => d !== today).slice(0, 3);
+st.state.days = {}; inMonth.forEach((d) => { st.state.days[d] = st.normalizeDay({ date:d, rest:{ workout:'medical' }, m:{ medical:{ why:'x' } } }, d); }); stats.recompute();
+if (!tryRun({ date:today, habit:'workout', status:'medical', why:'another injury here' })) fails.push('Coach must refuse a 4th Medical Rest in the same calendar month');
 console.log(fails.length ? 'medical-rest: FAIL\n  ' + fails.join('\n  ') : 'medical-rest: ok');
 process.exit(fails.length ? 1 : 0);

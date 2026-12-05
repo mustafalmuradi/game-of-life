@@ -11,14 +11,14 @@ var tabs = {};
 export function registerTab(name, fn){ tabs[name] = fn; }
 /* Three sections on the main bar, two views each (Oct 2026). state.tab is still the view id, so every view,
    Coach's navigate tool and the data model are unchanged; the section is derived from it. */
-export var SECTIONS = {hq:['today','tasks'], body:['body','lifts'], progress:['progress','build']};
+export var SECTIONS = {hq:['today','tasks'], body:['body','lifts','photos'], progress:['progress','build']};
 export function sectionOf(view){ var k = 'hq'; Object.keys(SECTIONS).forEach(function(s){ if(SECTIONS[s].indexOf(view) >= 0) k = s; }); return k; }
 var charge = null;   // the last --charge written to <html>, so an unchanged value is not written again
 export function render(){
   renderBelt();
   var sec = sectionOf(state.tab);
   Object.keys(SECTIONS).forEach(function(s){ var b = $('#sec-' + s); if(s === sec) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  ['today','tasks','lifts','body','progress','build'].forEach(function(t){ var b = $('#tab-' + t); b.setAttribute('aria-selected', state.tab === t); b.hidden = SECTIONS[sec].indexOf(t) < 0; $('#view-' + t).hidden = state.tab !== t; });
+  ['today','tasks','lifts','body','photos','progress','build'].forEach(function(t){ var b = $('#tab-' + t); b.setAttribute('aria-selected', state.tab === t); b.hidden = SECTIONS[sec].indexOf(t) < 0; $('#view-' + t).hidden = state.tab !== t; });
   $('#view-today').style.display = state.tab === 'today' ? 'flex' : 'none';
   (tabs[state.tab] || tabs.progress)();
   ui.popSeg = null;

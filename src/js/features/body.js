@@ -9,6 +9,7 @@ import { toast } from '../core/effects.js';
 import { registerTab, render } from '../core/render.js';
 import { topRound } from './progress.js';
 import { closeSheets, openSheet } from '../core/sheets.js';
+import { photosDue } from './photos.js';
 
 /* ---------- body: health data, check-in, analysis ---------- */
 /* Field names and units live in the data dictionary (data/users/me/tracker/meta/dictionary). */
@@ -256,6 +257,7 @@ export function watchList(){
   var sunCheck = parseKey(today).getDay() === 0 ? today : addDays(mondayOf(today), -1);
   if(!Number.isFinite(mv(sunCheck).weight)) F.push({sev:'info', t:'No weigh-in on ' + fmtWd(sunCheck), x:'Sunday morning, after the bathroom, before food.'});
   if(!lastNDays(31).some(function(d){ return Number.isFinite(mv(d).waist); })) F.push({sev:'info', t:'Monthly waist measurement due', x:'Tells you whether the gain is lean.'});
+  if(photosDue()) F.push({sev:'info', t:'Progress photos due', x:'Body → Photos. First Sunday of the month: front, side and back, same spot and light.'});
   var order = {alert:0, warn:1, info:2};
   return F.sort(function(a, b){ return order[a.sev] - order[b.sev]; });
 }
