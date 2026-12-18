@@ -3,6 +3,34 @@
 What changed in the app, newest first. Started Nov 26 2026; for anything earlier, read `git log` and the dated
 sections of `README.md`.
 
+## 2026-12-18 · Injury spells (Medical Rest counts injuries, and rehab holds the day)
+
+One back injury in December used all three of Train's Medical Rests in five days, and day four would have broken a
+75-day streak. Mustafa's call: the streak should score what he controls. Guide: `README.md`, "Injury spells".
+
+### Changed
+
+- **One injury is one use.** Medical Rest days in a row count once against the 3 a month, however long the injury
+  lasts, in the month it started. This applies to past days too.
+- **Rehab holds the day.** From Dec 18 2026 an injury day holds the streak only with rehab logged for it: **Walk** or
+  **Rehab** on the Train or Ice row on Today, or the Coach (`update_day` `rehab`). A past injury day with no rehab is a
+  miss. Earlier days hold as they did.
+- **Day-7 check.** From day 8 an injury keeps holding only once a PT or doctor visit is logged in it (`update_day`
+  `seen`).
+- **Today row:** shows "Medical rest, day N" and, while the day is open, the two buttons and what is needed.
+- **Coach:** rules rewritten, the cap guard counts injuries and lets a next-day Medical Rest join one, `update_day`
+  takes `rehab` and `seen`, the habit brief has `medicalToday`.
+
+### Also in this commit set
+
+- The repo was behind the live page by six files (the Power level naming and three phone layout fixes made on the
+  artifact on Dec 10). They are synced in the commit before this one, and the harness baseline is re-recorded on top
+  of both. Lockstep before/after the injury change: 105 of 105 steps identical.
+
+### Not changed
+
+- XP, belts, sweeps for days already scored, the weekly rest days, and who can start a Medical Rest (Coach or Claude).
+
 ## 2026-12-05 · "Want to make it easier?" (habit stacking on the habit row)
 
 Slide a habit to the right and tie it to something he already does. Guide: `README.md`, "Want to make it easier?".

@@ -3,6 +3,10 @@
 /* ---------- scoring rules ---------- */
 export var BASE_XP = 20, EXTRA_XP = 10, EXTRA_CAP = 3, SWEEP_XP = 30, SWEEP_STEP = 5, SWEEP_MAX = 80, LIGHT_XP = 10;
 export var MEDICAL_WINDOW = 30; // Unused since Nov 17 2026: Medical Rest (medicalPer30) now caps uses per calendar month, resetting on the 1st. Kept so old imports still resolve
+/* Injury spells (Dec 18 2026): a run of Medical Rest days in a row is ONE use of the monthly cap, however long it lasts.
+   From INJURY_SINCE each day in a spell holds only with rehab logged that day (m.rehab), and a spell past
+   INJURY_CHECK_DAYS days needs a PT or doctor visit logged inside it (m.medical.seen). Earlier days keep holding as they did */
+export var INJURY_SINCE = '2026-12-18', INJURY_CHECK_DAYS = 7;
 export var LS_KEY = 'dojo-log-v1';
 export var COLOR_SLOTS = ['read','meditate','workout','money','sleep','x1','x2','x3'];
 export var BELTS = [

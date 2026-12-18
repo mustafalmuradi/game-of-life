@@ -375,6 +375,23 @@ export function setLightEat(date, on){
   var notes = commitMetrics(date, m, old, false);
   return {ok:true, date:date, lightEat:on, target:calTargetOf(date), leftThisWeek:Math.max(0, lightEatCap() - lightEatUsed(date) - (on ? 1 : 0)), notes:notes};
 }
+/* Rehab on a Medical Rest day (Dec 18 2026): the walk or rehab work that keeps an injury day holding the streak.
+   what = a few words ('walk', 'neck routine'); '' or false takes it off. Only on a day that has a Medical Rest */
+export function setRehab(date, what){
+  var w = what ? String(what).trim().slice(0, 60) : '';
+  var doc = state.days[date], on = !!(doc && doc.rest && Object.keys(doc.rest).some(function(h){ return doc.rest[h] === 'medical'; }));
+  if(w && !on) throw new Error('Rehab is logged on a Medical Rest day. ' + date + ' has none.');
+  if(w && date > todayKey()) throw new Error('Rehab can only be logged for today or a past day.');
+  var old = metricsOf(date), m = clone(old);
+  if(w) m.rehab = {what:w, at:Date.now()}; else delete m.rehab;
+  var notes = commitMetrics(date, m, old, false);
+  return {ok:true, date:date, rehab:w || null, notes:notes};
+}
+export function logRehab(what, dateArg){
+  var date = dateArg || state.selected;
+  try { setRehab(date, what); } catch(e){ toast(String(e.message || e)); return; }
+  toast('Rehab logged: ' + what + '. Streak held.', {label:'Undo', fn:function(){ try { setRehab(date, ''); } catch(e){ toast(String(e.message || e)); } }});
+}
 /* the Today button */
 export function toggleLightEat(dateArg){
   var date = dateArg || state.selected, on = !isLightEat(date), r;

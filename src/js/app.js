@@ -13,7 +13,7 @@ import { pad } from './core/utils.js';
 import { claimReward, setReward, showTip } from './features/progress.js';
 import { closeMonth, openMonth, pickDay, stepMonth } from './features/month.js';
 import { addSetRow, deleteLift, onExerciseChange, openLiftSheet, saveLift, setLiftFilter, toggleLadder } from './features/lifts.js';
-import { applyCalories, bodyFilter, ciChip, openCheckin, saveBodyFilter, saveCheckin, stepBodyWeek, toggleLightEat } from './features/body.js';
+import { applyCalories, bodyFilter, ciChip, openCheckin, saveBodyFilter, saveCheckin, stepBodyWeek, logRehab, toggleLightEat } from './features/body.js';
 import { bDelete, bUnlink, BXP, clearSelection, openBuildSheet, saveBuildForm, selectNode, toggleBuildLadder, toggleShowAll } from './features/build.js';
 import { closeSheets, draft, draftHabit, extraFor, openExtra, openRank, openSettings, renderSettingsList } from './core/sheets.js';
 import { bindCoach, initCoach, initCoach2, onExportClick, openCoachWith, renderDataBox } from './features/coach.js';
@@ -39,6 +39,7 @@ function bind(){
       case 'light': toggleRest(hid, 'light'); break;
       case 'life': toggleRest(hid, 'life'); break;
       case 'light-eat': toggleLightEat(); break;
+      case 'rehab': logRehab(t.getAttribute('data-w') || 'rehab'); break;
       case 'hq-reorder': hqReorderOpen(); break;
       case 'hq-reorder-done': hqReorderDone(); break;
       case 'hq-reorder-cancel': hqReorderCancel(); break;

@@ -1,5 +1,5 @@
 // The one state object, the normalizers that keep stored data well-formed, and the habit activity rules.
-import { BASE_XP, COLOR_SLOTS, DEFAULT_SETTINGS, DEFAULT_TARGETS, EXTRA_CAP, LIGHT_XP, MEDICAL_WINDOW, TASK_LANE_ALIASES } from './config.js';
+import { BASE_XP, COLOR_SLOTS, DEFAULT_SETTINGS, DEFAULT_TARGETS, EXTRA_CAP, INJURY_CHECK_DAYS, INJURY_SINCE, LIGHT_XP, MEDICAL_WINDOW, TASK_LANE_ALIASES } from './config.js';
 import { addDays, clone, fmt, mondayOf, todayKey, uid } from './utils.js';
 import { beltOf } from './xp.js';
 
@@ -132,13 +132,37 @@ export function normalizeTemplate(t){
 export function isEmptyTaskDoc(d){ return !d || (!d.items.length && !d.plannedAt && !d.closedAt); }
 export function hasHabitData(d){ return !!d && (Object.keys(d.done||{}).length > 0 || Object.keys(d.extras||{}).length > 0 || Object.keys(d.rest||{}).length > 0); }
 /* Medical Rest: days marked rest[hid] = 'medical'. Capped per calendar month (Nov 17 2026, was a rolling 30 days).
-   medicalLeft(h, d) = uses still open in d's month, not counting d itself */
+   Injury spells (Dec 18 2026): days in a row are one spell, and the cap counts spells, in the month a spell starts.
+   medicalSpells(hid) = every spell, oldest first. medicalJoins(hid, d) = d would extend a spell (the day before or after is medical).
+   medicalLeft(h, d) = new spells still open in d's month, not counting the spell d is in.
+   medicalState(h, d) = how a marked day stands: its day number in the spell, and whether it holds (cap, rehab, the day-7 check) */
 export function isMedical(doc, hid){ return !!(doc && doc.rest && doc.rest[hid] === 'medical'); }
+export function medicalSpells(hid){
+  var out = [], cur = null;
+  Object.keys(state.days).filter(function(k){ return isMedical(state.days[k], hid); }).sort().forEach(function(k){
+    if(cur && addDays(cur.end, 1) === k){ cur.end = k; cur.days.push(k); } else { cur = {start:k, end:k, days:[k]}; out.push(cur); }
+  });
+  return out;
+}
+export function medicalJoins(hid, d){ return isMedical(state.days[addDays(d, -1)], hid) || isMedical(state.days[addDays(d, 1)], hid); }
 export function medicalLeft(h, d){
   var cap = (h && h.medicalPer30) || 0; if(!cap) return 0;
-  var mo = String(d).slice(0, 7), n = 0;
-  Object.keys(state.days).forEach(function(x){ if(x !== d && x.slice(0, 7) === mo && isMedical(state.days[x], h.id)) n++; });
+  var mo = String(d).slice(0, 7);
+  var n = medicalSpells(h.id).filter(function(s){ return s.start.slice(0, 7) === mo && !(s.start <= d && d <= s.end); }).length;
   return Math.max(0, cap - n);
+}
+export function rehabOf(d){ var m = state.days[d] && state.days[d].m; return m && m.rehab ? (typeof m.rehab === 'object' ? String(m.rehab.what || 'rehab') : String(m.rehab)) : ''; }
+export function medicalState(h, d){
+  if(!h || !h.medicalPer30 || !isMedical(state.days[d], h.id)) return null;
+  var all = medicalSpells(h.id), sp = all.filter(function(s){ return s.start <= d && d <= s.end; })[0];
+  var mo = sp.start.slice(0, 7), day = sp.days.indexOf(d) + 1;
+  var capOk = all.filter(function(s){ return s.start.slice(0, 7) === mo && s.start < sp.start; }).length < h.medicalPer30;
+  var rehab = rehabOf(d), needRehab = d >= INJURY_SINCE;
+  var seen = ''; sp.days.forEach(function(k){ var m = state.days[k].m; if(k <= d && m && m.medical && m.medical.seen) seen = String(m.medical.seen); });
+  var seenOk = day <= INJURY_CHECK_DAYS || !!seen;
+  var holds = capOk && (!needRehab || !!rehab) && seenOk;
+  return {start:sp.start, day:day, capOk:capOk, needRehab:needRehab, rehab:rehab, seen:seen, seenOk:seenOk, holds:holds,
+    why: holds ? '' : !capOk ? h.medicalPer30 + ' injuries already used this month' : !seenOk ? 'past day ' + INJURY_CHECK_DAYS + ': needs a PT or doctor visit logged' : 'no rehab logged'};
 }
 export function isEmptyDay(d){ return !d || (!hasHabitData(d) && !Object.keys(d.m||{}).length); }
 export function ladderStep(h, level){ if(!h || !h.ladder || !h.ladder.length) return null; var b = beltOf(level || 0).b; return h.ladder[Math.min(b, h.ladder.length - 1)]; }

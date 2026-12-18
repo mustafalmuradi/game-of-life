@@ -1,7 +1,7 @@
 // Today tab: week strip, day card, habit list, and the habit mutations (toggle, rest, extras).
 import { BASE_XP, LIGHT_XP, SWEEP_MAX, SWEEP_STEP, SWEEP_XP } from '../core/config.js';
 import { $, addDays, clone, esc, fmt, fmtLong, fmtShort, hijri, mondayOf, parseKey, range7, reduceMotion, timeOf, todayKey, uid } from '../core/utils.js';
-import { activeHabits, capOf, habitById, lightXPOf, habitTarget, isActive, isEmptyDay, isLightEat, isMedical, ladderStep, LATE, lateOf, lateUsed, lateXP, lightEatCap, lightEatOn, lightEatUsed, state, T, ui } from '../core/state.js';
+import { activeHabits, capOf, habitById, lightXPOf, habitTarget, isActive, isEmptyDay, isLightEat, isMedical, ladderStep, medicalState, LATE, lateOf, lateUsed, lateXP, lightEatCap, lightEatOn, lightEatUsed, state, T, ui } from '../core/state.js';
 import { beltOf, habitCurve, msMeta, nextTrophy, rankInfo, rankTitle, rewardText, trophySVG } from '../core/xp.js';
 import { recompute } from '../core/stats.js';
 import { saveSettings, scheduleSave } from '../core/store.js';
@@ -266,7 +266,11 @@ function renderHabits(){
     var restLogged = rested && !!(bd && bd.restDone && bd.restDone.indexOf(hb.id) >= 0);
     var isLife = !!(doc && doc.rest && doc.rest[hb.id] === 'life');
     var isMed = isMedical(doc, hb.id) && restLogged; // Medical Rest: set by Claude/Coach only, so the page shows it but has no button for it
-    if(isMed){ var mWhy = doc.m && doc.m.medical && doc.m.medical.why; restText += ' · Medical rest' + (mWhy ? ': ' + String(mWhy).slice(0, 80) : ''); }
+    /* injury spell: days in a row are one injury. A day holds with rehab logged (the two buttons below, today only); past day 7 it needs a PT or doctor visit */
+    var ms = !done ? medicalState(hb, d) : null, medOpen = !!ms && !ms.holds, medAsk = medOpen && d === today && ms.capOk && ms.seenOk;
+    if(ms){ var mWhy = doc.m && doc.m.medical && doc.m.medical.why;
+      restText += ' · Medical rest' + (ms.day > 1 ? ', day ' + ms.day : '') + (mWhy ? ': ' + String(mWhy).slice(0, 80) : '') +
+        (ms.holds ? (ms.rehab ? ' · rehab: ' + ms.rehab : '') : medAsk ? ' · log a walk or your rehab to hold the streak' : ' · not held: ' + ms.why); }
     var restKind = doc && doc.rest && doc.rest[hb.id] === 'light' ? 'light day' : isLife ? 'Life happens pass' : rw.undo;
     var art = emblem(habitArt(hb), done ? 'solid' : 'glass', {pop: done && ui.popSeg === hb.id, key: 'h:' + hb.id}), ck = 'check' + (art ? ' has-art' : '');
     h += '<article class="habit' + (done || restLogged ? ' is-done' : '') + (rested && !restLogged ? ' is-rest' : '') + (ui.popSeg === hb.id && done ? ' just-done' : '') + (swipedId() === hb.id ? ' is-swiped' : '') + '" data-hid="' + esc(hb.id) + '" style="--hc:var(--h-' + hb.color + ')">' +
@@ -290,6 +294,8 @@ function renderHabits(){
       var isLight = !!(doc && doc.rest && doc.rest[hb.id] === 'light'), lightPaid = !!(bd && bd.light && bd.light.indexOf(hb.id) >= 0), fullPaid = !!(bd && bd.full && bd.full.indexOf(hb.id) >= 0);
       h += isMed ? '<span class="rest-tag">Medical rest \u00b7 0 XP</span>' : isLife ? '<span class="rest-tag">Life happens \u00b7 0 XP</span>' : isLight ? '<span class="rest-tag' + (lightPaid ? ' light' : '') + '">Light day \u00b7 ' + (lightPaid ? '+' + lightXPOf(hb) : '0 XP') + '</span>' : '<span class="rest-tag' + (fullPaid ? ' light' : '') + '">' + rw.tag + (fullPaid ? ' · +' + BASE_XP : hb.restFull && restMarked && d <= today ? ' · 0 XP' : hb.restManual ? ' · excused' : '') + '</span>';
       if(restMarked && d === today && !isMed) h += '<button class="rest-btn" type="button" data-act="rest" data-h="' + esc(hb.id) + '">Undo</button>';
+    } else if(medAsk){
+      h += '<span class="rest-tag warn">Medical rest</span><span class="rest-pair"><button class="rest-btn" type="button" data-act="rehab" data-w="walk">Walk</button><button class="rest-btn" type="button" data-act="rehab" data-w="rehab">Rehab</button></span>';
     } else if(!done){
       var lx = hb.id === 'sleep' ? lateXP(d) : null;
       h += '<span class="xp-hint">+' + (lx === null ? BASE_XP : lx) + '</span>';

@@ -1,7 +1,7 @@
 // recompute(): walks every day and rebuilds state.stats and state.liftStats. Call it after any data change. Plus habit30(), the 30-day hit rate.
 import { BASE_XP, EXTRA_XP, LIGHT_XP, MEDICAL_WINDOW, SWEEP_MAX, SWEEP_STEP, SWEEP_XP } from './config.js';
 import { addDays, mondayOf, parseKey, todayKey } from './utils.js';
-import { activeHabits, capOf, hasHabitData, isActive, lateXP, lightXPOf, state } from './state.js';
+import { activeHabits, capOf, hasHabitData, isActive, lateXP, lightXPOf, medicalState, state } from './state.js';
 import { checkMilestones, CURVES, floorRank, habitCurve, rankInfo } from './xp.js';
 import { analyzeLifts } from './strength.js';
 
@@ -25,7 +25,7 @@ export function recompute(){
       s.age++;
       var isDone = !!(doc && doc.done && doc.done[h.id]);
       var rk = h.id + '|' + wk, used = restUsed[rk] || 0, allow = h.restPerWeek || 0;
-      var restMarked = !!(doc && doc.rest && doc.rest[h.id]);
+      var restMarked = !!(doc && doc.rest && doc.rest[h.id]), med = null;
       if(isDone){
         done++; required++; s.days++; s.run++; if(s.run > s.best) s.best = s.run;
         s.held++; if(s.held > s.heldBest) s.heldBest = s.held;
@@ -36,9 +36,12 @@ export function recompute(){
         var bx = h.id === 'sleep' ? lateXP(d) : null; if(bx === null) bx = BASE_XP;
         baseXP += bx;
         s.xp += bx + n*EXTRA_XP;
-      } else if(restMarked && doc.rest[h.id] === 'medical' && h.medicalPer30 && (medUsed[h.id] || []).filter(function(x){ return x.slice(0, 7) === d.slice(0, 7); }).length < h.medicalPer30){
-        /* Medical Rest (Claude/Coach only): injury or illness. Holds the streak and the sweep, pays 0 XP, doesn't spend a weekly rest. Cap resets each calendar month */
-        medUsed[h.id] = (medUsed[h.id] || []).concat([d]); s.medical++; excused.push(h.id); medDays.push(h.id);
+      } else if(restMarked && doc.rest[h.id] === 'medical' && h.medicalPer30 && (med = medicalState(h, d)) && med.holds){
+        /* Medical Rest (Claude/Coach only): injury or illness. Holds the streak and the sweep, pays 0 XP, doesn't spend a weekly rest.
+           Days in a row are one injury spell = one use of the monthly cap; from INJURY_SINCE a day holds only with rehab logged,
+           and past day 7 only with a PT or doctor visit logged (medicalState in state.js). A day that doesn't hold is a miss; today stays open */
+        if((medUsed[h.id] || []).indexOf(med.start) < 0) medUsed[h.id] = (medUsed[h.id] || []).concat([med.start]); // one entry per spell: the day it started
+        s.medical++; excused.push(h.id); medDays.push(h.id);
         s.held++; if(s.held > s.heldBest) s.heldBest = s.held;
         done++; required++; restDone.push(h.id);
       } else if(restMarked && doc.rest[h.id] === 'life' && (lifeUsed[rk] || 0) < (h.lifePerWeek || 0)){ // a declared Life happens pass: holds the streak and the sweep, pays 0 XP
