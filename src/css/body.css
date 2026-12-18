@@ -21,7 +21,8 @@
 .f-alert{border-color:color-mix(in srgb,var(--z-red) 40%,var(--line))}
 .ft{font-weight:800;font-size:14px}
 .fx{font-size:12.5px;color:var(--ink-2);margin-top:2px}
-.bw-top{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.bw-top{display:grid;grid-template-columns:minmax(0,auto) minmax(150px,1fr);gap:18px;align-items:center}
+@media (max-width:460px){ .bw-top{grid-template-columns:1fr;gap:12px} } /* phone: the goal block goes under the number instead of into a sliver beside it */
 .bw-n{font-family:var(--font-display);font-weight:800;font-size:48px;line-height:.9;font-variant-numeric:tabular-nums;letter-spacing:-.03em;background:var(--grad-cool);-webkit-background-clip:text;background-clip:text;color:transparent}
 .bw-u{font-weight:800;color:var(--muted);-webkit-text-fill-color:var(--muted);margin-left:4px;font-size:16px}
 .bw-goal{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -126,7 +127,7 @@
 .badge .bp{font-size:11px;font-weight:800;color:var(--ink-2);margin-top:2px;font-variant-numeric:tabular-nums}
 .badge.earned .bp{color:var(--gold-ink)}
 .rules{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
-.rules li{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:baseline;font-size:14px;color:var(--ink-2)}
+.rules li{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:baseline;font-size:14px;color:var(--ink-2)}
 .rules li b{font-family:var(--font-display);font-weight:800;font-size:21px;color:var(--ink);font-variant-numeric:tabular-nums}
 .rules li b.g{color:var(--gold-ink)}
 .principle{font-size:13px;color:var(--ink-2);border-top:1px solid var(--line);padding-top:10px}
