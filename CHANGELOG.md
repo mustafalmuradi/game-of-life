@@ -24,7 +24,7 @@ One back injury in December used all three of Train's Medical Rests in five days
 ### Also in this commit set
 
 - The repo was behind the live page by six files (the Power level naming and three phone layout fixes made on the
-  artifact on Dec 10). They are synced in the commit before this one, and the harness baseline is re-recorded on top
+  artifact after Dec 5; live version `1797030499-7b79`). They are synced in the commit before this one, and the harness baseline is re-recorded on top
   of both. Lockstep before/after the injury change: 105 of 105 steps identical.
 
 ### Not changed
