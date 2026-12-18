@@ -167,7 +167,7 @@ export function medicalState(h, d){
 export function isEmptyDay(d){ return !d || (!hasHabitData(d) && !Object.keys(d.m||{}).length); }
 export function ladderStep(h, level){ if(!h || !h.ladder || !h.ladder.length) return null; var b = beltOf(level || 0).b; return h.ladder[Math.min(b, h.ladder.length - 1)]; }
 export function habitTarget(h, d){
-  if(h && h.id === 'eat'){ var dk = d || todayKey(); return fmt(calTargetOf(dk)) + '+ calories in Cal AI' + (isLightEat(dk) ? ' (light eating day)' : ''); }
+  if(h && h.id === 'eat'){ var dk = d || todayKey(); return isLightEat(dk) ? 'Light eating day: counts as done \u00b7 aim for ' + fmt(calTargetOf(dk)) + '+ calories' : fmt(calTargetOf(dk)) + '+ calories in Cal AI'; }
   if(!h || !h.ladder || !h.ladder.length) return h ? h.target : '';
   var hs = state.stats && state.stats.habits && state.stats.habits[h.id];
   var lv = hs && hs.rank ? hs.rank.level : 0;

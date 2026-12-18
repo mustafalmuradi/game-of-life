@@ -1,5 +1,6 @@
-// Check: light eating days (Dec 4 2026). A day he marks (day.m.lightEat = true) is scored against targets.calLight
-// (2,700) instead of targets.cal (3,274); protein is the same every day. He picks the days himself, up to
+// Check: light eating days (Dec 4 2026). A day he marks (day.m.lightEat = true) aims for targets.calLight
+// (2,700) instead of targets.cal (3,274); protein is the same every day. Since Dec 18 2026 the mark itself checks
+// Eat enough and no calorie total unchecks it (m.lightAuto remembers the mark did the checking). He picks the days himself, up to
 // targets.lightEatPerWeek (2) a Monday-Sunday week. Covers the engine and the Coach in Node, then the Today button and
 // the Targets card in a real browser. Run: node test/light-eat.mjs
 import { chromium } from 'playwright';
@@ -44,7 +45,7 @@ log(day(1), { cal:2750 });
 ok(!done(day(1)), '2,750 on a normal day must not check Eat enough');
 let r = body.setLightEat(day(1), true);
 eq([r.target, r.leftThisWeek, r.notes], [2700, 1, ['Eat enough checked']], 'marking a day with 2,750 logged');
-eq(st.habitTarget(st.habitById('eat'), day(1)), '2,700+ calories in Cal AI (light eating day)', 'habit target on a light eating day');
+eq(st.habitTarget(st.habitById('eat'), day(1)), 'Light eating day: counts as done \u00b7 aim for 2,700+ calories', 'habit target on a light eating day');
 eq(st.habitTarget(st.habitById('eat'), day(2)), '3,274+ calories in Cal AI', 'habit target on a normal day');
 r = body.setLightEat(day(1), false);
 ok(!done(day(1)) && r.notes.join() === 'Eat enough unchecked', 'taking the mark off puts the day back at 3,274 and unchecks it');
@@ -52,10 +53,23 @@ ok(!('lightEat' in body.metricsOf(day(1))), 'the mark is removed from the day, n
 
 // marked first, calories after
 body.setLightEat(day(1), true);
-log(day(1), { cal:2600 }); ok(!done(day(1)), '2,600 on a light eating day is still short of 2,700');
-log(day(1), { cal:2705 }); ok(done(day(1)), '2,705 on a light eating day checks Eat enough');
-log(day(1), { cal:2650 }); ok(!done(day(1)), 'a corrected total under 2,700 unchecks a past light eating day');
+ok(done(day(1)), 'a light eating day counts with the 2,750 already on it');
+log(day(1), { cal:2600 }); ok(done(day(1)), 'a total under 2,700 never unchecks a light eating day');
+log(day(1), { cal:1900 }); ok(done(day(1)), 'not even a very short one: the check stands');
 ok(body.metricsOf(day(1)).lightEat === true, 'logging calories must keep the light mark');
+
+// Dec 18 2026: the mark alone checks Eat enough, with nothing logged; taking it off undoes only its own check
+r = body.setLightEat(day(2), true);
+ok(done(day(2)) && r.notes.join() === 'Eat enough checked' && body.metricsOf(day(2)).lightAuto === true, 'marking a day with no calories logged checks Eat enough, got ' + JSON.stringify(r.notes));
+ok((st.state.stats.byDate[day(2)].excused || []).indexOf('eat') < 0 && st.state.stats.byDate[day(2)].done === 1, 'it scores as a done day, not as a rest');
+r = body.setLightEat(day(2), false);
+ok(!done(day(2)) && r.notes.join() === 'Eat enough unchecked' && !(st.state.days[day(2)] && st.state.days[day(2)].m), 'taking the mark off a day with nothing logged unchecks it and leaves no stray fields');
+st.state.days[day(2)] = st.normalizeDay({ date:day(2), done:{ eat:5 }, extras:{}, rest:{} }, day(2)); stats.recompute();
+body.setLightEat(day(2), true); ok(!body.metricsOf(day(2)).lightAuto, 'a day he had already checked himself is not flagged as checked by the mark');
+body.setLightEat(day(2), false); ok(done(day(2)), 'and taking the mark off leaves his own check alone');
+st.state.days[day(3)] = st.normalizeDay({ date:day(3), done:{}, extras:{}, rest:{ eat:7 } }, day(3)); stats.recompute();
+body.setLightEat(day(3), true); ok(done(day(3)) && !(st.state.days[day(3)].rest || {}).eat, 'marking a day that was resting turns the rest into a check');
+body.setLightEat(day(3), false); delete st.state.days[day(2)]; delete st.state.days[day(3)]; stats.recompute();
 
 // the weekly cap: 2 a Monday-Sunday week, his pick
 body.setLightEat(day(4), true);
@@ -138,9 +152,9 @@ else {
   ok(!u.wide, 'UI: the Today page must not scroll sideways with both buttons on the row');
   await page.click('#view-today [data-act="light-eat"]'); await page.waitForTimeout(400);
   u = await eatRow();
-  ok(/^2,700\+ calories in Cal AI \(light eating day\)/.test(u.target) && /0 of 2 light days left/.test(u.target), 'UI: after the tap the row reads 2,700+ (light eating day), 0 of 2 left, got ' + JSON.stringify(u.target));
+  ok(/^Light eating day: counts as done · aim for 2,700\+ calories/.test(u.target) && /0 of 2 light days left/.test(u.target) && u.done, 'UI: after the tap the row is checked and reads counts as done, aim for 2,700+, 0 of 2 left, got ' + JSON.stringify(u.target));
   ok(u.btn === 'Undo light day' && u.pressed === 'true', 'UI: the button turns into Undo light day, got ' + JSON.stringify(u.btn));
-  ok(/Light eating day: 2,700\+ calories, protein stays 190g/.test(await page.evaluate(() => document.body.innerText)), 'UI: the toast says what the day now asks for');
+  ok(/Light eating day: aim for 2,700\+, protein stays 190g · Eat enough checked/.test(await page.evaluate(() => document.body.innerText)), 'UI: the toast says the day is checked and what to aim for');
   await page.waitForTimeout(2500); // the day doc is saved on a short timer
   const saved = await page.evaluate((k) => { try { const c = JSON.parse(sessionStorage.getItem('__fake_cloud') || '{}'); return JSON.stringify(c[k] || null); } catch (e) { return 'err ' + e.message; } }, BASE + '/days/' + TODAY);
   ok(/"lightEat":true/.test(saved), 'UI: the mark is saved on the day doc (m.lightEat), got ' + saved);
@@ -149,7 +163,7 @@ else {
   await page.evaluate(() => { const x = document.querySelector('#week [data-d="2026-12-07"]'); if (x) x.click(); }); await page.waitForTimeout(400);
   const mondayRow = await page.evaluate(() => { const a = [...document.querySelectorAll('#view-today article.habit')].find((x) => /Eat enough/.test(x.textContent)); return a ? { sel: document.querySelector('#day h2') ? document.querySelector('#day h2').textContent : '', tag: (a.querySelector('.rest-tag') || {}).textContent || '', btn: !!a.querySelector('[data-act="light-eat"]'), target: (a.querySelector('.target') || {}).textContent || '', done: a.classList.contains('is-done') } : null; });
   ok(mondayRow && /Dec 7/.test(mondayRow.sel), 'UI: Monday should be the selected day, got ' + JSON.stringify(mondayRow && mondayRow.sel));
-  ok(mondayRow && mondayRow.done && mondayRow.tag === 'Light day' && !mondayRow.btn && /^2,700\+/.test(mondayRow.target), 'UI: a past light eating day shows 2,700+, checked, a Light day tag and no button, got ' + JSON.stringify(mondayRow));
+  ok(mondayRow && mondayRow.done && mondayRow.tag === 'Light day' && !mondayRow.btn && /aim for 2,700\+/.test(mondayRow.target), 'UI: a past light eating day shows 2,700+, checked, a Light day tag and no button, got ' + JSON.stringify(mondayRow));
   // Targets card
   await page.evaluate(() => { const s = document.querySelector('[data-section="body"], #sec-body'); if (s) s.click(); });
   await page.waitForTimeout(300);

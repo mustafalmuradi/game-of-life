@@ -3,6 +3,24 @@
 What changed in the app, newest first. Started Nov 26 2026; for anything earlier, read `git log` and the dated
 sections of `README.md`.
 
+## 2026-12-18 · A light eating day checks Eat enough by itself
+
+He tapped Light eating day on Dec 17, logged nothing, and lost the Eat enough streak: the mark only lowered the target.
+His call (option B of three): a light day always counts, because not everything gets logged.
+
+### Changed
+
+- **Light eating day** (Today button or Coach `update_day` `lightEat`) checks Eat enough right away. A short or missing
+  calorie total never unchecks it. A rest mark on that day becomes a check.
+- **Undo** takes off only the check the mark made (`m.lightAuto`); a check he made himself stays.
+- **The row** reads "Light eating day: counts as done · aim for 2,700+ calories".
+- **Coach** rules: marking one is a pass, so it marks one only when he says so; it still says when a light day comes in
+  well under 2,700.
+
+### Not changed
+
+- `calLight` (2,700), the 2 a week cap, the weekly review averages and the monthly calorie rule.
+
 ## 2026-12-18 · Injury spells (Medical Rest counts injuries, and rehab holds the day)
 
 One back injury in December used all three of Train's Medical Rests in five days, and day four would have broken a

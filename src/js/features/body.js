@@ -329,11 +329,20 @@ export function commitMetrics(date, m, old, sessDirty){
       else if(!day.done.nicotine){ day.done.nicotine = Date.now(); notes.push('Nicotine-free checked'); }
     }
     var eh = habitById('eat');
-    var lightNow = !!m.lightEat && lightEatOn(), lightFlip = !!m.lightEat !== !!old.lightEat, calT = lightNow ? tg.calLight : tg.cal;
-    if(eh && isActive(eh, date) && Number.isFinite(m.cal) && (m.cal !== old.cal || lightFlip)){
-      if(m.cal >= calT){ if(!day.done.eat){ day.done.eat = Date.now(); notes.push('Eat enough checked'); } }
-      /* today's total may still be growing, so a short number only unchecks a past day, or a day whose light mark was just taken off */
-      else if(day.done.eat && (date !== todayKey() || (lightFlip && !m.lightEat))){ delete day.done.eat; notes.push('Eat enough unchecked'); }
+    var lightNow = !!m.lightEat && lightEatOn(), lightFlip = !!m.lightEat !== !!old.lightEat, calT = tg.cal;
+    if(eh && isActive(eh, date) && lightNow){
+      /* Dec 18 2026 (his call: "not everything gets logged"): a light eating day always counts. Marking the day checks Eat enough,
+         and a short or missing total never unchecks it. calLight stays the number to aim for and the one the weekly review uses.
+         m.lightAuto remembers that the mark did the checking, so taking the mark off can undo it */
+      if(!day.done.eat){ day.done.eat = Date.now(); delete day.rest.eat; m.lightAuto = true; notes.push('Eat enough checked'); }
+    } else if(eh && isActive(eh, date)){
+      var wasAuto = !!m.lightAuto; delete m.lightAuto;
+      if(Number.isFinite(m.cal) && (m.cal !== old.cal || lightFlip)){
+        if(m.cal >= calT){ if(!day.done.eat){ day.done.eat = Date.now(); notes.push('Eat enough checked'); } }
+        /* today's total may still be growing, so a short number only unchecks a past day, or a day whose light mark was just taken off */
+        else if(day.done.eat && (date !== todayKey() || lightFlip)){ delete day.done.eat; notes.push('Eat enough unchecked'); }
+      } else if(lightFlip && wasAuto && day.done.eat){ delete day.done.eat; notes.push('Eat enough unchecked'); } // nothing logged: only the mark's own check comes off
+      if(day.m && !Object.keys(day.m).length) delete day.m;
     }
     var wh = habitById('workout');
     if(wh && isActive(wh, date) && sessDirty && m.sess){
@@ -396,7 +405,7 @@ export function logRehab(what, dateArg){
 export function toggleLightEat(dateArg){
   var date = dateArg || state.selected, on = !isLightEat(date), r;
   try { r = setLightEat(date, on); } catch(e){ toast(String(e.message || e)); return; }
-  var tg = T(), msg = on ? 'Light eating day: ' + fmt(tg.calLight) + '+ calories, protein stays ' + tg.pro + 'g' : 'Light eating day off: back to ' + fmt(tg.cal) + '+';
+  var tg = T(), msg = on ? 'Light eating day: aim for ' + fmt(tg.calLight) + '+, protein stays ' + tg.pro + 'g' : 'Light eating day off: back to ' + fmt(tg.cal) + '+';
   toast(msg + (r.notes.length ? ' · ' + r.notes.join(', ') : ''), {label:'Undo', fn:function(){ try { setLightEat(date, !on); } catch(e){ toast(String(e.message || e)); } }});
 }
 
