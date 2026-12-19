@@ -1,5 +1,5 @@
 // Coach: rules, the tracker snapshot Claude sees, the tools it can call, the conversation, the chat UI.
-import { COLOR_SLOTS, DEFAULT_TARGETS, TASK_LANES } from '../core/config.js';
+import { COLOR_SLOTS, DEFAULT_TARGETS, INJURY_FREE_DAYS, INJURY_REASON_MIN, TASK_LANES } from '../core/config.js';
 import { $, addDays, clone, esc, fmt, fmtShort, fmtWd, mondayOf, pad, parseKey, timeOf, todayKey, uid } from '../core/utils.js';
 import { activeHabits, calTargetOf, capOf, clockMin, habitById, habitTarget, isActive, isLightEat, isMedical, laneOf, LATE, lateOf, lateUsed, lightCarb, lightEatCap, lightEatOn, lightEatUsed, medicalJoins, medicalLeft, medicalState, normalizeSettings, state, T, weekCalPlan } from '../core/state.js';
 import { rankTitle, rewardSlots, rewardText } from '../core/xp.js';
@@ -159,14 +159,14 @@ function shortVal(k, v){ return Array.isArray(v) ? v.join('+') : typeof v === 'b
 /* ----- tools ----- */
 var COACH_TOOLS = [
 {name:'update_day', busy:'Logging',
- description:'Write check-in fields for one date: WHOOP numbers, food day totals, weight, waist, session, tags, patch, vape, lightEat (a light eating day; see LIGHT EATING DAYS), and on a Medical Rest day rehab and seen (see MEDICAL REST). Merges into what is already there; `clear` removes fields. Linked habits auto-score. Returns what was written and any habit changes.',
+ description:'Write check-in fields for one date: WHOOP numbers, food day totals, weight, waist, session, tags, patch, vape, lightEat (a light eating day; see LIGHT EATING DAYS), and on a Medical Rest day longer (see MEDICAL REST). Merges into what is already there; `clear` removes fields. Linked habits auto-score. Returns what was written and any habit changes.',
  schema:{type:'object', properties:{
    date:{type:'string', description:'YYYY-MM-DD'},
-   set:{type:'object', description:'field: value. Numbers: rec hrv rhr rr sleep inbed eff deep rem strain napMin cal pro carb fat fib sod meals weight waist (sleep and inbed in hours, deep/rem/napMin in minutes). Times "HH:MM": bed wake napStart first meal. sess: array of session keys. tags: array of tag keys. patch, vape: true/false. lightEat: true marks the date a light eating day, which checks Eat enough for that date whatever is logged (targets.calLight is what he aims for); false takes the mark off and re-scores the day. rehab: a few words for the walk or rehab work he did on a Medical Rest day ("walk", "neck routine"); it is what makes that day hold. seen: who looked at the injury and when ("PT, Dec 22"); an injury past day 7 only keeps holding with this.'},
+   set:{type:'object', description:'field: value. Numbers: rec hrv rhr rr sleep inbed eff deep rem strain napMin cal pro carb fat fib sod meals weight waist (sleep and inbed in hours, deep/rem/napMin in minutes). Times "HH:MM": bed wake napStart first meal. sess: array of session keys. tags: array of tag keys. patch, vape: true/false. lightEat: true marks the date a light eating day, which checks Eat enough for that date whatever is logged (targets.calLight is what he aims for); false takes the mark off and re-scores the day. longer: on a Medical Rest day, his own detailed reason for needing more than the 3 recovery days (what still hurts or is limited, what he was told, what he is waiting on); given once it covers the rest of that injury.'},
    clear:{type:'array', items:{type:'string'}, description:'Field names to remove.'}}, required:['date']},
  run:function(inp){
    var date = cDate(inp.date), set = inp.set && typeof inp.set === 'object' && !Array.isArray(inp.set) ? inp.set : {}, clear = Array.isArray(inp.clear) ? inp.clear.map(String) : [];
-   var allowed = CI_NUMS.concat(CI_TIMES, ['sess', 'tags', 'patch', 'vape', 'lightEat', 'rehab', 'seen']);
+   var allowed = CI_NUMS.concat(CI_TIMES, ['sess', 'tags', 'patch', 'vape', 'lightEat', 'longer']);
    var old = metricsOf(date), m = clone(old), parts = [], sessDirty = false;
    Object.keys(set).forEach(function(k){
      if(allowed.indexOf(k) < 0) throw new Error('Unknown field "' + k + '". Allowed: ' + allowed.join(', '));
@@ -179,14 +179,13 @@ var COACH_TOOLS = [
        if(cBool(v, k)){ if(!old.lightEat){ var lo = lightEatOpen(date); if(!lo.ok) throw new Error(lo.why); } m.lightEat = true; }
        else delete m.lightEat;
      }
-     else if(k === 'rehab' || k === 'seen'){
-       /* only on a day that has a Medical Rest, and only what he says he did: never logged to rescue a day */
-       var txt = v === false || v === null ? '' : String(v).trim().slice(0, 60), dd = state.days[date];
-       if(txt && !(dd && dd.rest && Object.keys(dd.rest).some(function(x){ return dd.rest[x] === 'medical'; }))) throw new Error(k + ' goes on a Medical Rest day. ' + date + ' has none: set the Medical Rest first.');
-       if(txt && date > todayKey()) throw new Error(k + ' can only be logged for today or a past day.');
-       if(k === 'rehab'){ if(txt) m.rehab = {what:txt, at:Date.now(), by:'coach'}; else delete m.rehab; }
-       else { m.medical = clone(m.medical || {}); if(txt) m.medical.seen = txt; else delete m.medical.seen; }
-       parts.push(k + ' ' + (txt || 'none')); return;
+     else if(k === 'longer'){
+       /* his reason for a recovery past 3 days. In his words and detailed: never written for him to rescue a day */
+       var txt = v === false || v === null ? '' : String(v).trim().slice(0, 400), dd = state.days[date];
+       if(txt && !(dd && dd.rest && Object.keys(dd.rest).some(function(x){ return dd.rest[x] === 'medical'; }))) throw new Error('longer goes on a Medical Rest day. ' + date + ' has none: set the Medical Rest first.');
+       if(txt && txt.length < INJURY_REASON_MIN) throw new Error('That reason is too short to count as detailed (' + INJURY_REASON_MIN + '+ characters). Ask him what still hurts or is limited, and what he was told or is waiting on.');
+       m.medical = clone(m.medical || {}); if(txt) m.medical.longer = txt; else delete m.medical.longer;
+       parts.push('longer ' + (txt ? 'reason saved' : 'none')); return;
      }
      else if(k === 'sess'){
        var a = (Array.isArray(v) ? v : [v]).map(String).filter(Boolean);
@@ -203,7 +202,7 @@ var COACH_TOOLS = [
    });
    clear.forEach(function(k){
      if(allowed.indexOf(k) < 0) throw new Error('Unknown field "' + k + '".');
-     if(k === 'seen'){ if(m.medical){ m.medical = clone(m.medical); delete m.medical.seen; } } else delete m[k];
+     if(k === 'longer'){ if(m.medical){ m.medical = clone(m.medical); delete m.medical.longer; } } else delete m[k];
      if(k === 'sess'){ delete m.type; delete m.rip; sessDirty = true; }
      parts.push('cleared ' + k);
    });
@@ -241,10 +240,10 @@ var COACH_TOOLS = [
      if(date > todayKey()) throw new Error('Medical Rest can only be set for today or a past day.');
      if(cur && cur.done[h.id]) throw new Error(h.name + ' is already done on ' + date + '. Uncheck it first if he did not train.');
      if(!isMedical(cur, h.id) && !medicalJoins(h.id, date) && medicalLeft(h, date) <= 0) throw new Error('Medical Rest is used up: ' + h.medicalPer30 + ' injuries this month (resets on the 1st). Use a normal rest day, or he takes the miss.');
-     mutateDay(date, function(d){ d.rest = d.rest || {}; d.rest[h.id] = 'medical'; delete d.done[h.id]; delete d.extras[h.id]; d.m = d.m || {}; var was = d.m.medical || {}; d.m.medical = {why:why, at:Date.now(), by:'coach'}; if(was.seen) d.m.medical.seen = was.seen; }, {});
+     mutateDay(date, function(d){ d.rest = d.rest || {}; d.rest[h.id] = 'medical'; delete d.done[h.id]; delete d.extras[h.id]; d.m = d.m || {}; var was = d.m.medical || {}; d.m.medical = {why:why, at:Date.now(), by:'coach'}; if(was.longer) d.m.medical.longer = was.longer; }, {});
      var mst = medicalState(h, date);
      label = h.name + ' Medical Rest' + (mst && mst.day > 1 ? ' (day ' + mst.day + ' of the same injury)' : '') + ': ' + why;
-     if(mst && !mst.holds) medNote = mst.capOk && mst.seenOk ? 'Not held yet: it needs rehab logged for ' + date + ' (update_day set {rehab: "walk"} once he says what he did).' : 'Not held: ' + mst.why + '.';
+     if(mst && !mst.holds) medNote = mst.capOk ? 'Not held yet: this is day ' + mst.day + ', past the ' + INJURY_FREE_DAYS + ' recovery days. It holds once he gives his detailed reason for needing longer (update_day set {longer: "..."} on ' + date + ', in his words).' : 'Not held: ' + mst.why + '.';
    } else if(status === 'life'){
      if(!h.lifePerWeek) throw new Error(h.name + ' has no Life happens pass.');
      mutateDay(date, function(d){ d.rest = d.rest || {}; d.rest[h.id] = 'life'; delete d.done[h.id]; delete d.extras[h.id]; }, {});
@@ -773,7 +772,7 @@ function commitSettings(s2, label){
   state.settings = normalizeSettings(s2); recompute(); render(); saveSettings();
   addAct(label, function(){ state.settings = normalizeSettings(old); recompute(); render(); saveSettings(); });
 }
-function habitBrief(h){ var today = todayKey(); return {id:h.id, name:h.name, target:h.ladder ? habitTarget(h) : h.target, paused:!isActive(h, today) && h.since <= today, since:h.since, restPerWeek:h.restPerWeek || 0, maxPerWeek:h.maxPerWeek || 0, lightPerWeek:h.lightPerWeek || 0, extraCap:capOf(h), presets:h.presets, ladder:h.ladder || undefined, unit:h.ladder ? h.unit : undefined, restOn:h.restOn || undefined, restFull:h.restFull || undefined, restManual:h.restManual || undefined, restFullMax:h.restFullMax || undefined, lightFull:h.lightFull || undefined, lifePerWeek:h.lifePerWeek || undefined, medicalPer30:h.medicalPer30 || undefined, medicalLeftToday:h.medicalPer30 ? medicalLeft(h, today) : undefined, medicalToday:h.medicalPer30 ? (function(ms){ return ms ? {injuryStarted:ms.start, day:ms.day, holds:ms.holds, rehabLogged:ms.rehab || null, seenBy:ms.seen || null, notHeldBecause:ms.why || undefined} : undefined; })(medicalState(h, today)) : undefined}; }
+function habitBrief(h){ var today = todayKey(); return {id:h.id, name:h.name, target:h.ladder ? habitTarget(h) : h.target, paused:!isActive(h, today) && h.since <= today, since:h.since, restPerWeek:h.restPerWeek || 0, maxPerWeek:h.maxPerWeek || 0, lightPerWeek:h.lightPerWeek || 0, extraCap:capOf(h), presets:h.presets, ladder:h.ladder || undefined, unit:h.ladder ? h.unit : undefined, restOn:h.restOn || undefined, restFull:h.restFull || undefined, restManual:h.restManual || undefined, restFullMax:h.restFullMax || undefined, lightFull:h.lightFull || undefined, lifePerWeek:h.lifePerWeek || undefined, medicalPer30:h.medicalPer30 || undefined, medicalLeftToday:h.medicalPer30 ? medicalLeft(h, today) : undefined, medicalToday:h.medicalPer30 ? (function(ms){ return ms ? {injuryStarted:ms.start, day:ms.day, holds:ms.holds, reasonForLonger:ms.longer || null, notHeldBecause:ms.why || undefined} : undefined; })(medicalState(h, today)) : undefined}; }
 
 /* ----- notes ----- */
 function noteWrite(obj){
@@ -1469,8 +1468,9 @@ COACH_RULES += '\n\n' + [
 '- Never for tired, sore, busy, low recovery, bad sleep or not feeling it: those are a normal rest day, a light day or a miss. If it is borderline, say so and use a normal rest day.',
 '- What it does: holds the Train streak and the day sweep, pays 0 XP, does not use his weekly rest day, and stays out of the weekly full-rest count.',
 '- INJURY SPELLS (since Dec 18 2026): Medical Rest days in a row are ONE injury and use ONE of his medicalPer30 (3) a calendar month, however many days it lasts; the count goes to the month the injury started. habits[].medicalLeftToday is how many new injuries are left this month. Adding a day next to an existing Medical Rest day joins that injury and is never refused for the cap. One day trained or rested normally in between makes the next one a new injury.',
-'- Each injury day holds the streak only with rehab logged for that day: a walk or the rehab work his PT gave him. He taps Walk or Rehab on the Train or Ice row on Today, or you log it with update_day set {rehab: "walk"} (his words, a few of them). One log covers Train and Ice that day. Log it only when he says he did it: never to rescue a day. A past injury day with no rehab is a miss; today stays open until he logs it. habits[].medicalToday shows how today stands.',
-'- Day 7 check: from day 8 an injury only keeps holding once a PT or doctor has seen it during the spell. Log that with update_day set {seen: "PT, Dec 22"} on a day of the injury. From about day 5, remind him that the check is coming.',
+'- RECOVERY DAYS (his rule, Dec 19 2026: "I don’t want to stress my streaks, they should adjust with my life"): the first 3 days of an injury hold the streak by themselves. Nothing to log, nothing to tap. habits[].medicalToday shows the day number and whether today holds.',
+'- Past day 3 the injury holds only once he has given a detailed reason for needing longer: what still hurts or is limited, what a PT or doctor said, what he is waiting on. Ask him for it plainly on day 4, then save it with update_day set {longer: "..."} on a day of that injury, in his words. Given once, it covers the rest of that injury, day 4 onward included. A past day beyond day 3 with no reason is a miss; today stays open until he gives it. Never write the reason for him, and never accept "still hurts" as detailed.',
+'- An injury that runs past a week with no one having looked at it: tell him plainly to get it seen. That is care, not a condition on the streak.',
 '- Needed two or more days running, or with swelling, warmth, redness, numbness, or pain that is getting worse: tell him to get it seen (urgent care, doctor or PT) the same day. You are not a doctor.',
 '- If he trains after all, set_habit workout done replaces it. undone clears it and its reason.'
 ].join('\n');

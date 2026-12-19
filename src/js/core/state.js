@@ -1,5 +1,5 @@
 // The one state object, the normalizers that keep stored data well-formed, and the habit activity rules.
-import { BASE_XP, COLOR_SLOTS, DEFAULT_SETTINGS, DEFAULT_TARGETS, EXTRA_CAP, INJURY_CHECK_DAYS, INJURY_SINCE, LIGHT_XP, MEDICAL_WINDOW, TASK_LANE_ALIASES } from './config.js';
+import { BASE_XP, COLOR_SLOTS, DEFAULT_SETTINGS, DEFAULT_TARGETS, EXTRA_CAP, INJURY_FREE_DAYS, LIGHT_XP, MEDICAL_WINDOW, TASK_LANE_ALIASES } from './config.js';
 import { addDays, clone, fmt, mondayOf, todayKey, uid } from './utils.js';
 import { beltOf } from './xp.js';
 
@@ -135,7 +135,7 @@ export function hasHabitData(d){ return !!d && (Object.keys(d.done||{}).length >
    Injury spells (Dec 18 2026): days in a row are one spell, and the cap counts spells, in the month a spell starts.
    medicalSpells(hid) = every spell, oldest first. medicalJoins(hid, d) = d would extend a spell (the day before or after is medical).
    medicalLeft(h, d) = new spells still open in d's month, not counting the spell d is in.
-   medicalState(h, d) = how a marked day stands: its day number in the spell, and whether it holds (cap, rehab, the day-7 check) */
+   medicalState(h, d) = how a marked day stands: its day number in the spell, and whether it holds (the cap, then 3 recovery days, then his reason for longer) */
 export function isMedical(doc, hid){ return !!(doc && doc.rest && doc.rest[hid] === 'medical'); }
 export function medicalSpells(hid){
   var out = [], cur = null;
@@ -151,18 +151,16 @@ export function medicalLeft(h, d){
   var n = medicalSpells(h.id).filter(function(s){ return s.start.slice(0, 7) === mo && !(s.start <= d && d <= s.end); }).length;
   return Math.max(0, cap - n);
 }
-export function rehabOf(d){ var m = state.days[d] && state.days[d].m; return m && m.rehab ? (typeof m.rehab === 'object' ? String(m.rehab.what || 'rehab') : String(m.rehab)) : ''; }
 export function medicalState(h, d){
   if(!h || !h.medicalPer30 || !isMedical(state.days[d], h.id)) return null;
   var all = medicalSpells(h.id), sp = all.filter(function(s){ return s.start <= d && d <= s.end; })[0];
   var mo = sp.start.slice(0, 7), day = sp.days.indexOf(d) + 1;
   var capOk = all.filter(function(s){ return s.start.slice(0, 7) === mo && s.start < sp.start; }).length < h.medicalPer30;
-  var rehab = rehabOf(d), needRehab = d >= INJURY_SINCE;
-  var seen = ''; sp.days.forEach(function(k){ var m = state.days[k].m; if(k <= d && m && m.medical && m.medical.seen) seen = String(m.medical.seen); });
-  var seenOk = day <= INJURY_CHECK_DAYS || !!seen;
-  var holds = capOk && (!needRehab || !!rehab) && seenOk;
-  return {start:sp.start, day:day, capOk:capOk, needRehab:needRehab, rehab:rehab, seen:seen, seenOk:seenOk, holds:holds,
-    why: holds ? '' : !capOk ? h.medicalPer30 + ' injuries already used this month' : !seenOk ? 'past day ' + INJURY_CHECK_DAYS + ': needs a PT or doctor visit logged' : 'no rehab logged'};
+  /* his reason for needing more than the 3 recovery days: given once, on any day of the spell, it covers the whole spell */
+  var longer = ''; sp.days.forEach(function(k){ var m = state.days[k].m; if(m && m.medical && m.medical.longer) longer = String(m.medical.longer); });
+  var holds = capOk && (day <= INJURY_FREE_DAYS || !!longer);
+  return {start:sp.start, day:day, capOk:capOk, longer:longer, holds:holds,
+    why: holds ? '' : !capOk ? h.medicalPer30 + ' injuries already used this month' : 'past ' + INJURY_FREE_DAYS + ' recovery days: needs his reason for the longer recovery'};
 }
 export function isEmptyDay(d){ return !d || (!hasHabitData(d) && !Object.keys(d.m||{}).length); }
 export function ladderStep(h, level){ if(!h || !h.ladder || !h.ladder.length) return null; var b = beltOf(level || 0).b; return h.ladder[Math.min(b, h.ladder.length - 1)]; }

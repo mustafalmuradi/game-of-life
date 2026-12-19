@@ -38,8 +38,8 @@ export function recompute(){
         s.xp += bx + n*EXTRA_XP;
       } else if(restMarked && doc.rest[h.id] === 'medical' && h.medicalPer30 && (med = medicalState(h, d)) && med.holds){
         /* Medical Rest (Claude/Coach only): injury or illness. Holds the streak and the sweep, pays 0 XP, doesn't spend a weekly rest.
-           Days in a row are one injury spell = one use of the monthly cap; from INJURY_SINCE a day holds only with rehab logged,
-           and past day 7 only with a PT or doctor visit logged (medicalState in state.js). A day that doesn't hold is a miss; today stays open */
+           Days in a row are one injury spell = one use of the monthly cap. The first 3 days hold by themselves; past that the spell holds
+           once he has given his reason for needing longer (medicalState in state.js). A day that doesn't hold is a miss; today stays open */
         if((medUsed[h.id] || []).indexOf(med.start) < 0) medUsed[h.id] = (medUsed[h.id] || []).concat([med.start]); // one entry per spell: the day it started
         s.medical++; excused.push(h.id); medDays.push(h.id);
         s.held++; if(s.held > s.heldBest) s.heldBest = s.held;

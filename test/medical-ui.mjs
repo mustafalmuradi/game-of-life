@@ -1,7 +1,7 @@
 // UI check: a Medical Rest day (rest.workout = 'medical', set by the Coach) shows on Today as "Medical rest · 0 XP"
 // with its reason, keeps the Train row checked, has no Undo or Medical button on the page (Coach-only), and the
-// streak holds. Second pass (injury spells, Dec 18 2026): on day 3 of an injury the row is open with Walk / Rehab
-// buttons, and tapping one holds the day. Run: node test/medical-ui.mjs
+// streak holds. Second pass (recovery days, Dec 19 2026): day 3 of an injury holds with nothing logged and no buttons;
+// day 4 is open and asks for his reason; with the reason saved it holds. Run: node test/medical-ui.mjs
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -51,16 +51,18 @@ async function open(iso, data) {
 const p1 = await open('2026-11-09T10:00:00-05:00', cloud);
 const r = await p1.evaluate(readRow);
 
-// injury spell: Jan 10-12 2027 is one injury; days 1 and 2 have rehab logged, today (day 3) does not yet
-const cloud2 = {}; cloud2[BASE] = cloud[BASE];
-['2027-01-07', '2027-01-08', '2027-01-09'].forEach((d) => { cloud2[BASE + '/days/' + d] = { date:d, done:{ workout:1, read:1 }, extras:{}, rest:{} }; });
-['2027-01-10', '2027-01-11'].forEach((d) => { cloud2[BASE + '/days/' + d] = { date:d, done:{ read:1 }, extras:{}, rest:{ workout:'medical' }, m:{ medical:{ why:'mid-back locked up', at:1, by:'coach' }, rehab:{ what:'walk', at:1 } } }; });
-cloud2[BASE + '/days/2027-01-12'] = { date:'2027-01-12', done:{ read:1 }, extras:{}, rest:{ workout:'medical' }, m:{ medical:{ why:'mid-back locked up', at:1, by:'coach' } } };
-const p2 = await open('2027-01-12T10:00:00-05:00', cloud2);
-const open3 = await p2.evaluate(readRow);
-await p2.click('#view-today article.habit [data-act="rehab"][data-w="walk"]');
-await p2.waitForTimeout(400);
-const held3 = await p2.evaluate(readRow);
+// recovery days: Jan 10-12 2027 is one injury with nothing logged on it. Today is day 3: held
+const mk = (d, extra) => ({ date:d, done:{ read:1 }, extras:{}, rest:{ workout:'medical' }, m:{ medical:Object.assign({ why:'mid-back locked up', at:1, by:'coach' }, extra || {}) } });
+const base2 = () => { const c = {}; c[BASE] = cloud[BASE]; ['2027-01-07', '2027-01-08', '2027-01-09'].forEach((d) => { c[BASE + '/days/' + d] = { date:d, done:{ workout:1, read:1 }, extras:{}, rest:{} }; }); return c; };
+const cloud2 = base2(); ['2027-01-10', '2027-01-11', '2027-01-12'].forEach((d) => { cloud2[BASE + '/days/' + d] = mk(d); });
+const day3 = await (await open('2027-01-12T10:00:00-05:00', cloud2)).evaluate(readRow);
+// the next day is day 4: open, and it asks for his reason
+cloud2[BASE + '/days/2027-01-13'] = mk('2027-01-13');
+const day4 = await (await open('2027-01-13T10:00:00-05:00', cloud2)).evaluate(readRow);
+// with his reason saved on day 4 it holds
+const cloud3 = base2(); ['2027-01-10', '2027-01-11', '2027-01-12'].forEach((d) => { cloud3[BASE + '/days/' + d] = mk(d); });
+cloud3[BASE + '/days/2027-01-13'] = mk('2027-01-13', { longer:'Still sharp when I twist; PT said give it the week before pressing again.' });
+const day4ok = await (await open('2027-01-13T10:00:00-05:00', cloud3)).evaluate(readRow);
 await b.close(); srv.close();
 const fails = [];
 if (errs.length) fails.push('page errors: ' + errs.join(' | '));
@@ -74,17 +76,18 @@ else {
   if (r.rehabBtns.length) fails.push('a held day (before the rehab rule) shows no rehab buttons');
   if (!/4d/.test(r.streak)) fails.push('streak should hold at 4d (3 trained + today), got ' + JSON.stringify(r.streak));
 }
-if (!open3 || !held3) fails.push('Train row not found on the injury-spell day');
+if (!day3 || !day4 || !day4ok) fails.push('Train row not found on the injury days');
 else {
-  if (open3.done) fails.push('day 3 with no rehab logged should be open, not held');
-  if (!/Medical rest, day 3: mid-back locked up/.test(open3.target) || !/log a walk or your rehab/.test(open3.target)) fails.push('open day should say day 3 and ask for rehab, got ' + JSON.stringify(open3.target));
-  if (open3.rehabBtns.join() !== 'Walk,Rehab') fails.push('open day should offer Walk and Rehab, got ' + JSON.stringify(open3.rehabBtns));
-  if (open3.restAct || open3.medBtn) fails.push('no rest or Medical button on an open injury day');
-  if (!/5d/.test(open3.streak)) fails.push('streak before logging should read 5d (3 trained + 2 held injury days), got ' + JSON.stringify(open3.streak));
-  if (!held3.done || !/0 XP/.test(held3.tag)) fails.push('after tapping Walk the day should be held with "Medical rest · 0 XP", got ' + JSON.stringify(held3.tag));
-  if (!/rehab: walk/.test(held3.target)) fails.push('held day should show the rehab logged, got ' + JSON.stringify(held3.target));
-  if (held3.rehabBtns.length) fails.push('the rehab buttons go away once it is logged');
-  if (!/6d/.test(held3.streak)) fails.push('streak after logging should read 6d, got ' + JSON.stringify(held3.streak));
+  if (!day3.done || !/0 XP/.test(day3.tag)) fails.push('day 3 holds by itself with "Medical rest · 0 XP", got ' + JSON.stringify(day3.tag));
+  if (!/Medical rest, day 3: mid-back locked up/.test(day3.target)) fails.push('day 3 should say day 3 and the reason, got ' + JSON.stringify(day3.target));
+  if (day3.rehabBtns.length || day3.restAct || day3.medBtn) fails.push('no buttons on a held injury day');
+  if (!/6d/.test(day3.streak)) fails.push('streak on day 3 should read 6d (3 trained + 3 recovery days), got ' + JSON.stringify(day3.streak));
+  if (day4.done) fails.push('day 4 with no reason should be open, not held');
+  if (!/Medical rest, day 4/.test(day4.target) || !/past 3 recovery days: tell the Coach why you need longer/.test(day4.target)) fails.push('day 4 should ask for his reason, got ' + JSON.stringify(day4.target));
+  if (!/needs your reason/.test(day4.tag)) fails.push('day 4 tag should read "Medical rest · needs your reason", got ' + JSON.stringify(day4.tag));
+  if (day4.rehabBtns.length || day4.restAct || day4.medBtn) fails.push('no rehab, rest or Medical buttons on an open injury day');
+  if (!/6d/.test(day4.streak)) fails.push('streak on an open day 4 should still read 6d, got ' + JSON.stringify(day4.streak));
+  if (!day4ok.done || !/0 XP/.test(day4ok.tag) || !/7d/.test(day4ok.streak)) fails.push('with his reason saved, day 4 holds and the streak reads 7d, got ' + JSON.stringify([day4ok.tag, day4ok.streak]));
 }
 console.log('medical-ui: ' + (fails.length ? 'FAIL\n  ' + fails.join('\n  ') : 'ok'));
 process.exit(fails.length ? 1 : 0);

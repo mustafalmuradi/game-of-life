@@ -266,11 +266,11 @@ function renderHabits(){
     var restLogged = rested && !!(bd && bd.restDone && bd.restDone.indexOf(hb.id) >= 0);
     var isLife = !!(doc && doc.rest && doc.rest[hb.id] === 'life');
     var isMed = isMedical(doc, hb.id) && restLogged; // Medical Rest: set by Claude/Coach only, so the page shows it but has no button for it
-    /* injury spell: days in a row are one injury. A day holds with rehab logged (the two buttons below, today only); past day 7 it needs a PT or doctor visit */
-    var ms = !done ? medicalState(hb, d) : null, medOpen = !!ms && !ms.holds, medAsk = medOpen && d === today && ms.capOk && ms.seenOk;
+    /* injury spell: days in a row are one injury. The first 3 days hold by themselves; past that it needs his reason for the longer recovery (told to the Coach or Claude) */
+    var ms = !done ? medicalState(hb, d) : null, medOpen = !!ms && !ms.holds, medAsk = medOpen && d === today && ms.capOk;
     if(ms){ var mWhy = doc.m && doc.m.medical && doc.m.medical.why;
       restText += ' · Medical rest' + (ms.day > 1 ? ', day ' + ms.day : '') + (mWhy ? ': ' + String(mWhy).slice(0, 80) : '') +
-        (ms.holds ? (ms.rehab ? ' · rehab: ' + ms.rehab : '') : medAsk ? ' · log a walk or your rehab to hold the streak' : ' · not held: ' + ms.why); }
+        (ms.holds ? '' : medAsk ? ' · past 3 recovery days: tell the Coach why you need longer and it holds' : ' · not held: ' + ms.why); }
     var restKind = doc && doc.rest && doc.rest[hb.id] === 'light' ? 'light day' : isLife ? 'Life happens pass' : rw.undo;
     var art = emblem(habitArt(hb), done ? 'solid' : 'glass', {pop: done && ui.popSeg === hb.id, key: 'h:' + hb.id}), ck = 'check' + (art ? ' has-art' : '');
     h += '<article class="habit' + (done || restLogged ? ' is-done' : '') + (rested && !restLogged ? ' is-rest' : '') + (ui.popSeg === hb.id && done ? ' just-done' : '') + (swipedId() === hb.id ? ' is-swiped' : '') + '" data-hid="' + esc(hb.id) + '" style="--hc:var(--h-' + hb.color + ')">' +
@@ -295,7 +295,7 @@ function renderHabits(){
       h += isMed ? '<span class="rest-tag">Medical rest \u00b7 0 XP</span>' : isLife ? '<span class="rest-tag">Life happens \u00b7 0 XP</span>' : isLight ? '<span class="rest-tag' + (lightPaid ? ' light' : '') + '">Light day \u00b7 ' + (lightPaid ? '+' + lightXPOf(hb) : '0 XP') + '</span>' : '<span class="rest-tag' + (fullPaid ? ' light' : '') + '">' + rw.tag + (fullPaid ? ' · +' + BASE_XP : hb.restFull && restMarked && d <= today ? ' · 0 XP' : hb.restManual ? ' · excused' : '') + '</span>';
       if(restMarked && d === today && !isMed) h += '<button class="rest-btn" type="button" data-act="rest" data-h="' + esc(hb.id) + '">Undo</button>';
     } else if(medAsk){
-      h += '<span class="rest-tag warn">Medical rest</span><span class="rest-pair"><button class="rest-btn" type="button" data-act="rehab" data-w="walk">Walk</button><button class="rest-btn" type="button" data-act="rehab" data-w="rehab">Rehab</button></span>';
+      h += '<span class="rest-tag">Medical rest \u00b7 needs your reason</span>';
     } else if(!done){
       var lx = hb.id === 'sleep' ? lateXP(d) : null;
       h += '<span class="xp-hint">+' + (lx === null ? BASE_XP : lx) + '</span>';

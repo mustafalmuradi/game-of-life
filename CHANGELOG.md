@@ -3,6 +3,25 @@
 What changed in the app, newest first. Started Nov 26 2026; for anything earlier, read `git log` and the dated
 sections of `README.md`.
 
+## 2026-12-19 · Recovery days: 3 days hold by themselves, longer needs his reason
+
+The rehab rule from the day before cost him the Train and Ice streaks on its first night: Friday closed with no rehab
+tapped, and the buttons were not on a past day's row. His replacement rule: "whenever there's a medical issue, I have
+three days to recover, and if I need longer, I must give a detailed reason why."
+
+### Changed
+
+- **Days 1-3 of an injury hold by themselves.** Nothing to log.
+- **Day 4 on** holds once his detailed reason is saved (`m.medical.longer`, Coach `update_day` `longer`, 40+ characters,
+  his words). One reason covers the whole injury.
+- **Removed:** the Walk / Rehab buttons, `m.rehab`, the day-7 PT or doctor check (`m.medical.seen`), `INJURY_SINCE`.
+- **Today row:** an open day 4 reads "Medical rest · needs your reason".
+- **Coach:** rules rewritten; it asks for the reason on day 4 and never writes it for him.
+
+### Not changed
+
+- One injury = one of the 3 a month, and who can start a Medical Rest (Coach or Claude).
+
 ## 2026-12-18 · A light eating day checks Eat enough by itself
 
 He tapped Light eating day on Dec 17, logged nothing, and lost the Eat enough streak: the mark only lowered the target.
