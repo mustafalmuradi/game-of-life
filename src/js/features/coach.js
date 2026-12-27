@@ -1,7 +1,7 @@
 // Coach: rules, the tracker snapshot Claude sees, the tools it can call, the conversation, the chat UI.
 import { COLOR_SLOTS, DEFAULT_TARGETS, INJURY_FREE_DAYS, INJURY_REASON_MIN, TASK_LANES } from '../core/config.js';
 import { $, addDays, clone, esc, fmt, fmtShort, fmtWd, mondayOf, pad, parseKey, timeOf, todayKey, uid } from '../core/utils.js';
-import { activeHabits, calTargetOf, capOf, clockMin, habitById, habitTarget, isActive, isLightEat, isMedical, laneOf, LATE, lateOf, lateUsed, lightCarb, lightEatCap, lightEatOn, lightEatUsed, medicalJoins, medicalLeft, medicalState, normalizeSettings, state, T, weekCalPlan } from '../core/state.js';
+import { activeHabits, calTargetOf, eatByProtein, capOf, clockMin, habitById, habitTarget, isActive, isLightEat, isMedical, laneOf, LATE, lateOf, lateUsed, lightCarb, lightEatCap, lightEatOn, lightEatUsed, medicalJoins, medicalLeft, medicalState, normalizeSettings, state, T, weekCalPlan } from '../core/state.js';
 import { rankTitle, rewardSlots, rewardText } from '../core/xp.js';
 import { BANDS, cleanBand, fmtW, isBandEntry, liftKey, LSTATUS, powerRank, powerStage, norm, setText, workingText } from '../core/strength.js';
 import { recompute } from '../core/stats.js';
@@ -431,6 +431,7 @@ var COACH_TOOLS = [
      else if(k === 'lat' || k === 'lng'){ v = Number(v); var lim = k === 'lat' ? 90 : 180; if(!Number.isFinite(v) || Math.abs(v) > lim) throw new Error(k + ' must be a number between -' + lim + ' and ' + lim + '.'); }
      else if(k === 'fajrAngle' || k === 'ishaAngle'){ v = Number(v); if(!Number.isFinite(v) || v < 9 || v > 20) throw new Error(k + ' must be between 9 and 20 degrees.'); }
      else if(k === 'asrHanafi'){ v = Number(v) ? 1 : 0; }
+     else if(k === 'eatBy'){ v = String(v); if(v !== 'cal' && v !== 'protein') throw new Error('eatBy is "cal" or "protein".'); }
      else { v = Number(v); if(!Number.isFinite(v) || v < 0) throw new Error(k + ' must be a number.'); }
      s2.targets[k] = v; labels.push(k + ' ' + v);
    });
@@ -977,7 +978,7 @@ COACH_TOOLS.push(
    action:{type:'string', enum:['add', 'edit', 'pause', 'resume']},
    habit:{type:'string', description:'Id or current name (edit/pause/resume).'},
    name:{type:'string'}, target:{type:'string', description:'What counts as done, in plain words.'},
-   restPerWeek:{type:'integer', description:'0-3 rest days a week that don’t break the streak.'},
+   restPerWeek:{type:'integer', description:'0-4 rest days a week that don’t break the streak (a light day uses one).'},
    restOn:{type:'array', items:{type:'integer'}, description:'Weekdays a rest day is allowed on, 0 = Sunday ... 6 = Saturday. Empty array = any day.'},
    restFull:{type:'boolean', description:'true: a rest day he logs pays the full base XP (keeps the streak either way).'},
    restManual:{type:'boolean', description:'true: passes are "Life happens": only a declared pass counts, a silent miss breaks the streak (Bed on time, Eat enough).'},
@@ -996,7 +997,7 @@ COACH_TOOLS.push(
    function apply(x){
      if(inp.name !== undefined && a !== 'add'){ var nm = cleanStr(inp.name, 40); if(!nm) throw new Error('Name can’t be empty.'); x.name = nm; }
      if(inp.target !== undefined) x.target = cleanStr(inp.target, 50) || x.target;
-     if(inp.restPerWeek !== undefined) x.restPerWeek = intIn(inp.restPerWeek, 0, 3, 'restPerWeek');
+     if(inp.restPerWeek !== undefined) x.restPerWeek = intIn(inp.restPerWeek, 0, 4, 'restPerWeek');
      if(inp.restOn !== undefined){ var ro = (Array.isArray(inp.restOn) ? inp.restOn : [inp.restOn]).map(Number).filter(function(n){ return n >= 0 && n <= 6; }); x.restOn = ro.length ? ro : null; }
      if(inp.restFull !== undefined) x.restFull = !!inp.restFull;
      if(inp.restManual !== undefined) x.restManual = !!inp.restManual;
@@ -1482,6 +1483,7 @@ COACH_RULES += '\n\n' + [
 '- When the week’s light days are used, say so plainly. The other days are full-target days: he can still take the one Life happens pass (set_habit eat rest) or take the miss.',
 '- A light eating day always counts (his call, Dec 18 2026: not everything gets logged). Marking the day checks Eat enough on the spot, and a short or missing calorie total never unchecks it. calLight is still the number to aim for: if a light day comes in well under it, say so plainly, but the check stands. Taking the mark off re-scores the day against targets.cal. Protein still has to land. Carbs come down to about eating.lightDayCarbs; the weekly review already holds each day to its own target, so compare his weekly calorie average with the target the review returns (about eating.plannedWeeklyAverage in a full week), not with targets.cal.',
 '- No making it up: calories skipped on a light day are not added to a training day. A training day is targets.cal, not more.',
+'- CALORIES PAUSED (his call, Dec 27 2026, during a cash-flow squeeze): while targets.eatBy is "protein", the Eat enough habit is his protein goal (targets.pro, 160g): it checks itself when Cal AI protein reaches it. No calorie target, no light eating days, no monthly calorie rule: never push calories at him, and do not turn calories back on unless he asks (set_targets eatBy "cal"). Calories can still be reported as information if he asks. Planned review: Feb 1 2027.',
 '- The monthly calorie rule moves cal and calLight together. If he asks to change one number, change that one with set_targets; calLight must stay under cal.'
 ].join('\n');
 

@@ -3,6 +3,27 @@
 What changed in the app, newest first. Started Nov 26 2026; for anything earlier, read `git log` and the dated
 sections of `README.md`.
 
+## 2026-12-27 · Calories paused: protein goal, and a 3-day full-body week
+
+Busy shifts on his feet, a cash-flow squeeze, and soreness he didn't want: his call was a 5-week reset through Jan 31
+(3 full-body sessions a week, 2 sets per lift, 3 short of failure) with calories paused and protein as the goal.
+
+### Changed
+
+- **`targets.eatBy`** (new, default `'cal'`). With `'protein'`, Eat enough is hit at `targets.pro` (set to 160g): Cal AI
+  protein at or over it checks the day, a short number only unchecks a past day, calories do nothing. The row reads
+  "160g+ protein in Cal AI". Light eating days and the monthly calorie rule are off (the rule's card says paused, and
+  its button refuses). Coach `set_targets` takes `eatBy`; its rules say never push calories while paused.
+- **Train rest cap 3 -> 4** a week (`normalizeSettings`, Coach `restPerWeek` 0-4), so 3 full-body days + 1 light day +
+  3 rest days all hold. His settings: maxPerWeek 3, restPerWeek 4, lightPerWeek 1, restFullMax 1; targets
+  strengthPerWeek 3, trainPerWeek 4, restDays 3.
+- `test/protein-goal.mjs` added to `npm test`. Lockstep before/after: every difference is the new `eatBy` key in saved
+  settings; baseline re-recorded.
+
+### Not changed
+
+- `cal`, `calLight` and `lightEatPerWeek` keep their values, so switching back (`eatBy: 'cal'`) restores the old setup.
+
 ## 2026-12-19 · Recovery days: 3 days hold by themselves, longer needs his reason
 
 The rehab rule from the day before cost him the Train and Ice streaks on its first night: Friday closed with no rehab

@@ -35,7 +35,7 @@ export function normalizeSettings(s){
       color: COLOR_SLOTS.indexOf(h.color) >= 0 ? h.color : COLOR_SLOTS[i % COLOR_SLOTS.length],
       since: h.since || '2000-01-01',
       pauses: Array.isArray(h.pauses) ? h.pauses.filter(function(p){ return p && p.from; }).map(function(p){ return {from:p.from, to:p.to || null}; }) : [],
-      restPerWeek: Math.max(0, Math.min(3, parseInt(h.restPerWeek, 10) || 0)),
+      restPerWeek: Math.max(0, Math.min(4, parseInt(h.restPerWeek, 10) || 0)), // 4 since Dec 27 2026: 3 full-body days + 1 light + 3 rest
       maxPerWeek: Math.max(0, Math.min(7, parseInt(h.maxPerWeek, 10) || 0)),
       lightPerWeek: h.lightPerWeek === undefined || h.lightPerWeek === null ? (String(h.id) === 'workout' ? 1 : 0) : Math.max(0, Math.min(2, parseInt(h.lightPerWeek, 10) || 0)),
       ladder: Array.isArray(h.ladder) ? h.ladder.map(Number).filter(function(n){ return n > 0; }).slice(0, 5) : null,
@@ -165,6 +165,7 @@ export function medicalState(h, d){
 export function isEmptyDay(d){ return !d || (!hasHabitData(d) && !Object.keys(d.m||{}).length); }
 export function ladderStep(h, level){ if(!h || !h.ladder || !h.ladder.length) return null; var b = beltOf(level || 0).b; return h.ladder[Math.min(b, h.ladder.length - 1)]; }
 export function habitTarget(h, d){
+  if(h && h.id === 'eat' && eatByProtein()) return fmt(T().pro) + 'g+ protein in Cal AI';
   if(h && h.id === 'eat'){ var dk = d || todayKey(); return isLightEat(dk) ? 'Light eating day: counts as done \u00b7 aim for ' + fmt(calTargetOf(dk)) + '+ calories' : fmt(calTargetOf(dk)) + '+ calories in Cal AI'; }
   if(!h || !h.ladder || !h.ladder.length) return h ? h.target : '';
   var hs = state.stats && state.stats.habits && state.stats.habits[h.id];
@@ -182,6 +183,7 @@ export function isActive(h, d){
 }
 export function activeHabits(d){ return state.settings.habits.filter(function(h){ return isActive(h, d); }); }
 export function T(){ return state.settings.targets || DEFAULT_TARGETS; }
+export function eatByProtein(){ return T().eatBy === 'protein'; } // calories paused: Eat enough = protein goal
 /* what a paid light day earns for this habit: full base XP when lightFull is on (Train: light days are programmed rehab work) */
 export function lightXPOf(h){ return h && h.lightFull ? BASE_XP : LIGHT_XP; }
 export function habitById(id){ return state.settings.habits.filter(function(h){ return h.id === id; })[0]; }
@@ -192,7 +194,7 @@ export function habitById(id){ return state.settings.habits.filter(function(h){ 
    calTargetOf(d) is the one place that answers "what was the calorie target on d". */
 export function isLightEat(d){ var doc = state.days[d]; return !!(doc && doc.m && doc.m.lightEat); }
 export function lightEatCap(){ var n = Number(T().lightEatPerWeek); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; }
-export function lightEatOn(){ var tg = T(); return lightEatCap() > 0 && Number.isFinite(Number(tg.calLight)) && tg.calLight > 0 && tg.calLight < tg.cal; }
+export function lightEatOn(){ var tg = T(); return !eatByProtein() && lightEatCap() > 0 && Number.isFinite(Number(tg.calLight)) && tg.calLight > 0 && tg.calLight < tg.cal; }
 export function lightEatUsed(d){ var mon = mondayOf(d), n = 0; for(var i=0;i<7;i++){ var k = addDays(mon, i); if(k !== d && isLightEat(k)) n++; } return n; }
 export function calTargetOf(d){ var tg = T(); return isLightEat(d) && lightEatOn() ? tg.calLight : tg.cal; }
 /* carbs on a light eating day: protein is fixed, so the calories that come off come off carbs and fat in proportion.
