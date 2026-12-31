@@ -3,6 +3,10 @@
 /* ---------- scoring rules ---------- */
 export var BASE_XP = 20, EXTRA_XP = 10, EXTRA_CAP = 3, SWEEP_XP = 30, SWEEP_STEP = 5, SWEEP_MAX = 80, LIGHT_XP = 10;
 export var MEDICAL_WINDOW = 30; // Unused since Nov 17 2026: Medical Rest (medicalPer30) now caps uses per calendar month, resetting on the 1st. Kept so old imports still resolve
+/* Injury spells (Dec 18 2026): a run of Medical Rest days in a row is ONE use of the monthly cap, however long it lasts.
+   Recovery days (Dec 19 2026, his rule): the first INJURY_FREE_DAYS days of a spell hold by themselves. Past that the spell
+   holds only once he has given a detailed reason for needing longer (m.medical.longer on a day of the spell) */
+export var INJURY_FREE_DAYS = 3, INJURY_REASON_MIN = 40;
 export var LS_KEY = 'dojo-log-v1';
 export var COLOR_SLOTS = ['read','meditate','workout','money','sleep','x1','x2','x3'];
 export var BELTS = [
@@ -27,8 +31,9 @@ export var DEFAULT_SETTINGS = {
   ],
   targets: null
 };
-export var DEFAULT_TARGETS = {cal:3274, calLight:2700, lightEatPerWeek:2, pro:190, proMax:200, carb:430, fat:90, fib:38, sod:2300, lastMeal:'20:00', bed:'21:00', friBed:'23:00', satBed:'00:00', planBy:'07:30', trainPerWeek:6, strengthPerWeek:5, lightDays:1, restDays:1, ripMin:2, ripMax:3, goalWeight:170, startWeight:144,
+export var DEFAULT_TARGETS = {cal:3274, calLight:2700, lightEatPerWeek:2, pro:190, proMax:200, carb:430, fat:90, fib:38, sod:2300, lastMeal:'20:00', bed:'21:00', friBed:'23:00', satBed:'00:00', planBy:'07:30', trainPerWeek:6, strengthPerWeek:5, lightDays:1, restDays:1, ripMin:2, ripMax:3, goalWeight:170, startWeight:144, eatBy:'cal',
   lat:40.5795, lng:-74.1502, place:'Staten Island', fajrAngle:15, ishaAngle:15, asrHanafi:0}; // lat/lng/place/angles/asrHanafi: where and how prayer times are computed (ISNA angles; Asr standard unless asrHanafi is 1)
+/* eatBy (Dec 27 2026): 'cal' = Eat enough is hit at the calorie target; 'protein' = calories paused (his call during a cash-flow squeeze), the habit is hit at targets.pro and the monthly calorie rule and light eating days are off */
 
 /* ---------- daily tasks ---------- */
 export var TASK_LANES = ['Body', 'Islam', 'Family', 'Home', 'Money', 'Ock Spot', 'Upsurge', 'Build'];

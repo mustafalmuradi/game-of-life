@@ -1,7 +1,7 @@
 // Body tab: WHOOP and Cal AI metrics, the check-in sheet, readiness, the weekly review.
 import { DEFAULT_TARGETS } from '../core/config.js';
 import { $, addDays, clone, esc, fmt, fmtShort, fmtWd, mondayOf, pad, parseKey, range7, todayKey } from '../core/utils.js';
-import { calTargetOf, carbTargetOf, habitById, isActive, isLightEat, lateOf, lightCarb, lightEatCap, lightEatOn, lightEatUsed, normalizeSettings, state, T, weekCalPlan } from '../core/state.js';
+import { calTargetOf, eatByProtein, carbTargetOf, habitById, isActive, isLightEat, lateOf, lightCarb, lightEatCap, lightEatOn, lightEatUsed, normalizeSettings, state, T, weekCalPlan } from '../core/state.js';
 import { recompute } from '../core/stats.js';
 import { saveSettings } from '../core/store.js';
 import { mutateDay } from './today.js';
@@ -208,6 +208,7 @@ export function weightTrend(){
   var mx = avgOf(xs), my = avgOf(ys), num = 0, den = 0;
   xs.forEach(function(x, i){ num += (x - mx)*(ys[i] - my); den += (x - mx)*(x - mx); });
   r.rate = den ? num/den*30.44 : 0; r.from = recent[0].d; r.n = recent.length;
+  if(eatByProtein()){ r.rec = {delta:0, paused:true, text:'Calorie rule paused: protein goal only for now. The trend still shows here.'}; return r; }
   var cals = [], calTs = []; for(var d = recent[0].d; d <= r.last.d; d = addDays(d, 1)){ if(excluded(d)) continue; var mc = metricsOf(d).cal; if(Number.isFinite(mc)){ cals.push(mc); calTs.push(calTargetOf(d)); } }
   r.calAvg = cals.length >= 7 ? avgOf(cals) : null;
   var tgc = calTs.length ? Math.round(avgOf(calTs)) : T().cal; // light eating days count at their own target
@@ -329,11 +330,29 @@ export function commitMetrics(date, m, old, sessDirty){
       else if(!day.done.nicotine){ day.done.nicotine = Date.now(); notes.push('Nicotine-free checked'); }
     }
     var eh = habitById('eat');
-    var lightNow = !!m.lightEat && lightEatOn(), lightFlip = !!m.lightEat !== !!old.lightEat, calT = lightNow ? tg.calLight : tg.cal;
-    if(eh && isActive(eh, date) && Number.isFinite(m.cal) && (m.cal !== old.cal || lightFlip)){
-      if(m.cal >= calT){ if(!day.done.eat){ day.done.eat = Date.now(); notes.push('Eat enough checked'); } }
-      /* today's total may still be growing, so a short number only unchecks a past day, or a day whose light mark was just taken off */
-      else if(day.done.eat && (date !== todayKey() || (lightFlip && !m.lightEat))){ delete day.done.eat; notes.push('Eat enough unchecked'); }
+    var lightNow = !!m.lightEat && lightEatOn(), lightFlip = !!m.lightEat !== !!old.lightEat, calT = tg.cal;
+    if(eh && isActive(eh, date) && lightNow){
+      /* Dec 18 2026 (his call: "not everything gets logged"): a light eating day always counts. Marking the day checks Eat enough,
+         and a short or missing total never unchecks it. calLight stays the number to aim for and the one the weekly review uses.
+         m.lightAuto remembers that the mark did the checking, so taking the mark off can undo it */
+      if(!day.done.eat){ day.done.eat = Date.now(); delete day.rest.eat; m.lightAuto = true; notes.push('Eat enough checked'); }
+    } else if(eh && isActive(eh, date) && eatByProtein()){
+      /* Dec 27 2026: calories paused, the habit is his protein goal. Same shape as the calorie check: hitting it checks the day,
+         a short number only unchecks a past day (today's total may still be growing) */
+      delete m.lightAuto;
+      if(Number.isFinite(m.pro) && m.pro !== old.pro){
+        if(m.pro >= tg.pro){ if(!day.done.eat){ day.done.eat = Date.now(); delete day.rest.eat; notes.push('Protein checked'); } }
+        else if(day.done.eat && date !== todayKey()){ delete day.done.eat; notes.push('Protein unchecked'); }
+      }
+      if(day.m && !Object.keys(day.m).length) delete day.m;
+    } else if(eh && isActive(eh, date)){
+      var wasAuto = !!m.lightAuto; delete m.lightAuto;
+      if(Number.isFinite(m.cal) && (m.cal !== old.cal || lightFlip)){
+        if(m.cal >= calT){ if(!day.done.eat){ day.done.eat = Date.now(); notes.push('Eat enough checked'); } }
+        /* today's total may still be growing, so a short number only unchecks a past day, or a day whose light mark was just taken off */
+        else if(day.done.eat && (date !== todayKey() || lightFlip)){ delete day.done.eat; notes.push('Eat enough unchecked'); }
+      } else if(lightFlip && wasAuto && day.done.eat){ delete day.done.eat; notes.push('Eat enough unchecked'); } // nothing logged: only the mark's own check comes off
+      if(day.m && !Object.keys(day.m).length) delete day.m;
     }
     var wh = habitById('workout');
     if(wh && isActive(wh, date) && sessDirty && m.sess){
@@ -379,7 +398,7 @@ export function setLightEat(date, on){
 export function toggleLightEat(dateArg){
   var date = dateArg || state.selected, on = !isLightEat(date), r;
   try { r = setLightEat(date, on); } catch(e){ toast(String(e.message || e)); return; }
-  var tg = T(), msg = on ? 'Light eating day: ' + fmt(tg.calLight) + '+ calories, protein stays ' + tg.pro + 'g' : 'Light eating day off: back to ' + fmt(tg.cal) + '+';
+  var tg = T(), msg = on ? 'Light eating day: aim for ' + fmt(tg.calLight) + '+, protein stays ' + tg.pro + 'g' : 'Light eating day off: back to ' + fmt(tg.cal) + '+';
   toast(msg + (r.notes.length ? ' · ' + r.notes.join(', ') : ''), {label:'Undo', fn:function(){ try { setLightEat(date, !on); } catch(e){ toast(String(e.message || e)); } }});
 }
 
@@ -523,6 +542,7 @@ function renderBody(){
   view.style.display = 'flex'; view.style.flexDirection = 'column'; view.style.gap = '14px';
 }
 export function applyCalories(delta){
+  if(eatByProtein()){ toast('Calories are paused (protein goal only). Turn calories back on first.'); return; }
   var s2 = clone(state.settings);
   s2.targets.cal = (s2.targets.cal || DEFAULT_TARGETS.cal) + delta;
   if(lightEatOn()) s2.targets.calLight = s2.targets.calLight + delta; // both day types move, so the weekly average moves the full step

@@ -26,11 +26,11 @@
 .heat-legend i{width:12px;height:12px;border-radius:4px;display:block}
 .hb{display:flex;flex-direction:column;gap:14px}
 .hb-row{display:flex;flex-direction:column;gap:6px}
-.hb-top{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;align-items:center}
+.hb-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
 .hb-name{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;min-width:0}
 .hb-name i{width:11px;height:11px;border-radius:50%;flex:none;display:block;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 0%,transparent)}
 .hb-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hb-pct{text-align:right;font-family:var(--font-display);font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
+.hb-pct{text-align:right;white-space:nowrap;font-family:var(--font-display);font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
 .hb .bar{height:8px}
 .hb-sub{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 button.hb-row{width:100%;text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:16px;padding:12px;color:var(--ink);transition:transform .25s var(--spring),border-color .2s,box-shadow .25s}

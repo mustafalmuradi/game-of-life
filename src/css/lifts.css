@@ -104,7 +104,11 @@ details.hist summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--a
 .ghost.small{align-self:flex-start;padding:8px 12px;font-size:13px}
 .lf-msg{font-size:13px;color:var(--ink-2);min-height:1em}
 .lf-msg.err{color:var(--pr);font-weight:700}
+.sess-date .d-short{display:none}
 @media (max-width:520px){
+  .sess-date .d-long{display:none}
+  .sess-date .d-short{display:inline} /* phone: "Wed, Dec 9" on one line instead of "Wednesday, / Dec 9"; month and day never split */
+  .set{font-size:17px;padding:2px 8px} /* three sets of a 3-digit weight fit one row */
   .iron-tiles{grid-template-columns:repeat(2,1fr)}
   .lift-figs{grid-template-columns:1fr}
   .spark{width:100%;height:40px}
@@ -122,6 +126,7 @@ details.hist summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--a
 .sess-r{display:flex;align-items:center;gap:8px;flex:none}
 .sess-xp{font-family:var(--font-display);font-weight:800;font-size:23px;color:var(--gold-ink);font-variant-numeric:tabular-nums}
 .sess-xp small{font-size:12px;margin-left:2px;letter-spacing:.04em}
+@media (max-width:520px){ .sess-head{gap:8px} .sess-date{font-size:21px} } /* after the base rules above so it wins; keeps the short date on one line at 375px */
 .chev{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--spring)}
 .sess[open] .chev{transform:rotate(180deg)}
 .sess-body{border-top:1px solid var(--line);display:flex;flex-direction:column;animation:rise .35s var(--ease)}

@@ -3,6 +3,35 @@
 What changed in the app, newest first. Started Nov 26 2026; for anything earlier, read `git log` and the dated
 sections of `README.md`.
 
+## 2026-12-18 to 2026-12-27 · Catch-up: live changes that were never committed here
+
+Between Dec 5 and Dec 27 the live app moved on in other chats and this repo did not. On Dec 31 `src/` was brought
+back in line with the live artifact (version `1798384890-4957`, 11 files). This entry is rebuilt from the code and
+its dated comments, so it lists what changed, not the story of each change.
+
+### Changed
+
+- **Injury spells (Dec 18).** Medical Rest days in a row are one injury and one use of the monthly cap, however long
+  the run is (`medicalSpells`, `medicalState` in `core/state.js`).
+- **Recovery days (Dec 19).** The first 3 days of a spell hold by themselves. Past that the spell holds only once he
+  has given his reason for needing longer (`m.medical.longer`, told to the Coach or Claude).
+- **A light eating day always counts (Dec 18).** Marking the day checks Eat enough, and a short or missing total
+  never unchecks it (`m.lightAuto` remembers that the mark did the checking). 2,700 stays the number to aim for.
+- **Calories paused, protein instead (Dec 27).** `targets.eatBy = 'protein'`: the Eat habit is hit at `targets.pro`,
+  and the monthly calorie rule and light eating days are off while it is on.
+- **Train: up to 4 rest days a week (Dec 27)** for 3 full-body days, 1 light and 3 rest.
+- **The old nickname is out of the identifiers:** `MOOSE_RANKS`, `mooseRank`, `mooseStage` are now `POWER_RANKS`,
+  `powerRank`, `powerStage`.
+- **Phone layout:** the weight block on Body stacks under 460 px, a lift session's date has a short form that stays on
+  one line, a habit's level no longer wraps in the rank list.
+- **Coach:** its tools and rules follow the changes above.
+
+### Tests
+
+- `test/medical-rest.mjs` and `test/light-eat.mjs` still described the rules from before Dec 18 and failed against
+  the live code. They now check the rules above. Harness baseline re-recorded: all 105 steps differ from the Dec 5
+  baseline, with no error and no console line. `header-fit` skipped itself in this sandbox (web fonts are blocked).
+
 ## 2026-12-05 · "Want to make it easier?" (habit stacking on the habit row)
 
 Slide a habit to the right and tie it to something he already does. Guide: `README.md`, "Want to make it easier?".

@@ -1,6 +1,7 @@
 // Unit check: Medical Rest (Nov 9 2026). Train only, set by Claude/Coach only. A day marked rest.workout = 'medical'
-// holds the streak and the sweep, pays 0 XP, does not spend a weekly rest, and is capped at medicalPer30 (3) in any
-// rolling 30 days; a 4th inside the window breaks the day. Also checks the Coach tool's guards.
+// holds the streak and the sweep, pays 0 XP, does not spend a weekly rest, and is capped at medicalPer30 (3) a calendar
+// month (Nov 17 2026). Since Dec 18 2026 the cap counts injury spells: days in a row are one use. A 4th spell in the
+// month breaks the day. Also checks the Coach tool's guards.
 // Runs the real stats engine in Node with stubbed browser globals. Run: node test/medical-rest.mjs
 globalThis.window = globalThis; globalThis.localStorage = { getItem(){ return null; }, setItem(){}, removeItem(){} };
 globalThis.document = { querySelector(){ return null; }, querySelectorAll(){ return []; }, getElementById(){ return null; }, addEventListener(){}, documentElement:{ setAttribute(){}, removeAttribute(){}, style:{ setProperty(){} } } };
@@ -65,7 +66,9 @@ if (doc2 && ((doc2.rest && doc2.rest.workout) || (doc2.m && doc2.m.medical))) fa
 // cap: 3 already inside the window -> refused
 // the cap is per calendar month (Nov 17 2026), so the three earlier ones are placed inside today's month whatever the date is
 // (days back from today only landed in the same month after the 20th, which made this check fail early in a month)
-const inMonth = [1, 2, 3, 4].map((n) => today.slice(0, 8) + String(n).padStart(2, '0')).filter((d) => d !== today).slice(0, 3);
+// injury spells (Dec 18 2026): days in a row are ONE use of the cap, so the three earlier uses sit two days apart, and none next to today
+const dom = Number(today.slice(8));
+const inMonth = [1, 3, 5, 7, 9, 11, 13].filter((n) => Math.abs(n - dom) > 1).slice(0, 3).map((n) => today.slice(0, 8) + String(n).padStart(2, '0'));
 st.state.days = {}; inMonth.forEach((d) => { st.state.days[d] = st.normalizeDay({ date:d, rest:{ workout:'medical' }, m:{ medical:{ why:'x' } } }, d); }); stats.recompute();
 if (!tryRun({ date:today, habit:'workout', status:'medical', why:'another injury here' })) fails.push('Coach must refuse a 4th Medical Rest in the same calendar month');
 console.log(fails.length ? 'medical-rest: FAIL\n  ' + fails.join('\n  ') : 'medical-rest: ok');

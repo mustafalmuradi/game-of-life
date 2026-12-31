@@ -44,7 +44,7 @@ log(day(1), { cal:2750 });
 ok(!done(day(1)), '2,750 on a normal day must not check Eat enough');
 let r = body.setLightEat(day(1), true);
 eq([r.target, r.leftThisWeek, r.notes], [2700, 1, ['Eat enough checked']], 'marking a day with 2,750 logged');
-eq(st.habitTarget(st.habitById('eat'), day(1)), '2,700+ calories in Cal AI (light eating day)', 'habit target on a light eating day');
+eq(st.habitTarget(st.habitById('eat'), day(1)), 'Light eating day: counts as done \u00b7 aim for 2,700+ calories', 'habit target on a light eating day');
 eq(st.habitTarget(st.habitById('eat'), day(2)), '3,274+ calories in Cal AI', 'habit target on a normal day');
 r = body.setLightEat(day(1), false);
 ok(!done(day(1)) && r.notes.join() === 'Eat enough unchecked', 'taking the mark off puts the day back at 3,274 and unchecks it');
@@ -52,9 +52,11 @@ ok(!('lightEat' in body.metricsOf(day(1))), 'the mark is removed from the day, n
 
 // marked first, calories after
 body.setLightEat(day(1), true);
-log(day(1), { cal:2600 }); ok(!done(day(1)), '2,600 on a light eating day is still short of 2,700');
+// Dec 18 2026 (his call: "not everything gets logged"): a light eating day always counts. The mark checks Eat enough, and a short total never unchecks it
+ok(done(day(1)), 'marking a light eating day checks Eat enough by itself');
+log(day(1), { cal:2600 }); ok(done(day(1)), '2,600 on a light eating day still counts: the day is done once it is marked');
 log(day(1), { cal:2705 }); ok(done(day(1)), '2,705 on a light eating day checks Eat enough');
-log(day(1), { cal:2650 }); ok(!done(day(1)), 'a corrected total under 2,700 unchecks a past light eating day');
+log(day(1), { cal:2650 }); ok(done(day(1)), 'a corrected total under 2,700 does not uncheck a light eating day');
 ok(body.metricsOf(day(1)).lightEat === true, 'logging calories must keep the light mark');
 
 // the weekly cap: 2 a Monday-Sunday week, his pick
@@ -138,9 +140,9 @@ else {
   ok(!u.wide, 'UI: the Today page must not scroll sideways with both buttons on the row');
   await page.click('#view-today [data-act="light-eat"]'); await page.waitForTimeout(400);
   u = await eatRow();
-  ok(/^2,700\+ calories in Cal AI \(light eating day\)/.test(u.target) && /0 of 2 light days left/.test(u.target), 'UI: after the tap the row reads 2,700+ (light eating day), 0 of 2 left, got ' + JSON.stringify(u.target));
+  ok(/^Light eating day: counts as done \u00b7 aim for 2,700\+ calories/.test(u.target) && /0 of 2 light days left/.test(u.target), 'UI: after the tap the row reads Light eating day: counts as done, aim for 2,700+, 0 of 2 left, got ' + JSON.stringify(u.target));
   ok(u.btn === 'Undo light day' && u.pressed === 'true', 'UI: the button turns into Undo light day, got ' + JSON.stringify(u.btn));
-  ok(/Light eating day: 2,700\+ calories, protein stays 190g/.test(await page.evaluate(() => document.body.innerText)), 'UI: the toast says what the day now asks for');
+  ok(/Light eating day: aim for 2,700\+, protein stays 190g/.test(await page.evaluate(() => document.body.innerText)), 'UI: the toast says what the day now asks for');
   await page.waitForTimeout(2500); // the day doc is saved on a short timer
   const saved = await page.evaluate((k) => { try { const c = JSON.parse(sessionStorage.getItem('__fake_cloud') || '{}'); return JSON.stringify(c[k] || null); } catch (e) { return 'err ' + e.message; } }, BASE + '/days/' + TODAY);
   ok(/"lightEat":true/.test(saved), 'UI: the mark is saved on the day doc (m.lightEat), got ' + saved);
@@ -149,7 +151,7 @@ else {
   await page.evaluate(() => { const x = document.querySelector('#week [data-d="2026-12-07"]'); if (x) x.click(); }); await page.waitForTimeout(400);
   const mondayRow = await page.evaluate(() => { const a = [...document.querySelectorAll('#view-today article.habit')].find((x) => /Eat enough/.test(x.textContent)); return a ? { sel: document.querySelector('#day h2') ? document.querySelector('#day h2').textContent : '', tag: (a.querySelector('.rest-tag') || {}).textContent || '', btn: !!a.querySelector('[data-act="light-eat"]'), target: (a.querySelector('.target') || {}).textContent || '', done: a.classList.contains('is-done') } : null; });
   ok(mondayRow && /Dec 7/.test(mondayRow.sel), 'UI: Monday should be the selected day, got ' + JSON.stringify(mondayRow && mondayRow.sel));
-  ok(mondayRow && mondayRow.done && mondayRow.tag === 'Light day' && !mondayRow.btn && /^2,700\+/.test(mondayRow.target), 'UI: a past light eating day shows 2,700+, checked, a Light day tag and no button, got ' + JSON.stringify(mondayRow));
+  ok(mondayRow && mondayRow.done && mondayRow.tag === 'Light day' && !mondayRow.btn && /aim for 2,700\+ calories/.test(mondayRow.target), 'UI: a past light eating day shows aim for 2,700+, checked, a Light day tag and no button, got ' + JSON.stringify(mondayRow));
   // Targets card
   await page.evaluate(() => { const s = document.querySelector('[data-section="body"], #sec-body'); if (s) s.click(); });
   await page.waitForTimeout(300);
