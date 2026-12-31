@@ -1,5 +1,5 @@
 // The one state object, the normalizers that keep stored data well-formed, and the habit activity rules.
-import { BASE_XP, COLOR_SLOTS, DEFAULT_SETTINGS, DEFAULT_TARGETS, EXTRA_CAP, LIGHT_XP, MEDICAL_WINDOW, TASK_LANE_ALIASES } from './config.js';
+import { BASE_XP, COLOR_SLOTS, DEFAULT_SETTINGS, DEFAULT_TARGETS, EXTRA_CAP, INJURY_FREE_DAYS, LIGHT_XP, MEDICAL_WINDOW, TASK_LANE_ALIASES } from './config.js';
 import { addDays, clone, fmt, mondayOf, todayKey, uid } from './utils.js';
 import { beltOf } from './xp.js';
 
@@ -35,7 +35,7 @@ export function normalizeSettings(s){
       color: COLOR_SLOTS.indexOf(h.color) >= 0 ? h.color : COLOR_SLOTS[i % COLOR_SLOTS.length],
       since: h.since || '2000-01-01',
       pauses: Array.isArray(h.pauses) ? h.pauses.filter(function(p){ return p && p.from; }).map(function(p){ return {from:p.from, to:p.to || null}; }) : [],
-      restPerWeek: Math.max(0, Math.min(3, parseInt(h.restPerWeek, 10) || 0)),
+      restPerWeek: Math.max(0, Math.min(4, parseInt(h.restPerWeek, 10) || 0)), // 4 since Dec 27 2026: 3 full-body days + 1 light + 3 rest
       maxPerWeek: Math.max(0, Math.min(7, parseInt(h.maxPerWeek, 10) || 0)),
       lightPerWeek: h.lightPerWeek === undefined || h.lightPerWeek === null ? (String(h.id) === 'workout' ? 1 : 0) : Math.max(0, Math.min(2, parseInt(h.lightPerWeek, 10) || 0)),
       ladder: Array.isArray(h.ladder) ? h.ladder.map(Number).filter(function(n){ return n > 0; }).slice(0, 5) : null,
@@ -132,18 +132,41 @@ export function normalizeTemplate(t){
 export function isEmptyTaskDoc(d){ return !d || (!d.items.length && !d.plannedAt && !d.closedAt); }
 export function hasHabitData(d){ return !!d && (Object.keys(d.done||{}).length > 0 || Object.keys(d.extras||{}).length > 0 || Object.keys(d.rest||{}).length > 0); }
 /* Medical Rest: days marked rest[hid] = 'medical'. Capped per calendar month (Nov 17 2026, was a rolling 30 days).
-   medicalLeft(h, d) = uses still open in d's month, not counting d itself */
+   Injury spells (Dec 18 2026): days in a row are one spell, and the cap counts spells, in the month a spell starts.
+   medicalSpells(hid) = every spell, oldest first. medicalJoins(hid, d) = d would extend a spell (the day before or after is medical).
+   medicalLeft(h, d) = new spells still open in d's month, not counting the spell d is in.
+   medicalState(h, d) = how a marked day stands: its day number in the spell, and whether it holds (the cap, then 3 recovery days, then his reason for longer) */
 export function isMedical(doc, hid){ return !!(doc && doc.rest && doc.rest[hid] === 'medical'); }
+export function medicalSpells(hid){
+  var out = [], cur = null;
+  Object.keys(state.days).filter(function(k){ return isMedical(state.days[k], hid); }).sort().forEach(function(k){
+    if(cur && addDays(cur.end, 1) === k){ cur.end = k; cur.days.push(k); } else { cur = {start:k, end:k, days:[k]}; out.push(cur); }
+  });
+  return out;
+}
+export function medicalJoins(hid, d){ return isMedical(state.days[addDays(d, -1)], hid) || isMedical(state.days[addDays(d, 1)], hid); }
 export function medicalLeft(h, d){
   var cap = (h && h.medicalPer30) || 0; if(!cap) return 0;
-  var mo = String(d).slice(0, 7), n = 0;
-  Object.keys(state.days).forEach(function(x){ if(x !== d && x.slice(0, 7) === mo && isMedical(state.days[x], h.id)) n++; });
+  var mo = String(d).slice(0, 7);
+  var n = medicalSpells(h.id).filter(function(s){ return s.start.slice(0, 7) === mo && !(s.start <= d && d <= s.end); }).length;
   return Math.max(0, cap - n);
+}
+export function medicalState(h, d){
+  if(!h || !h.medicalPer30 || !isMedical(state.days[d], h.id)) return null;
+  var all = medicalSpells(h.id), sp = all.filter(function(s){ return s.start <= d && d <= s.end; })[0];
+  var mo = sp.start.slice(0, 7), day = sp.days.indexOf(d) + 1;
+  var capOk = all.filter(function(s){ return s.start.slice(0, 7) === mo && s.start < sp.start; }).length < h.medicalPer30;
+  /* his reason for needing more than the 3 recovery days: given once, on any day of the spell, it covers the whole spell */
+  var longer = ''; sp.days.forEach(function(k){ var m = state.days[k].m; if(m && m.medical && m.medical.longer) longer = String(m.medical.longer); });
+  var holds = capOk && (day <= INJURY_FREE_DAYS || !!longer);
+  return {start:sp.start, day:day, capOk:capOk, longer:longer, holds:holds,
+    why: holds ? '' : !capOk ? h.medicalPer30 + ' injuries already used this month' : 'past ' + INJURY_FREE_DAYS + ' recovery days: needs his reason for the longer recovery'};
 }
 export function isEmptyDay(d){ return !d || (!hasHabitData(d) && !Object.keys(d.m||{}).length); }
 export function ladderStep(h, level){ if(!h || !h.ladder || !h.ladder.length) return null; var b = beltOf(level || 0).b; return h.ladder[Math.min(b, h.ladder.length - 1)]; }
 export function habitTarget(h, d){
-  if(h && h.id === 'eat'){ var dk = d || todayKey(); return fmt(calTargetOf(dk)) + '+ calories in Cal AI' + (isLightEat(dk) ? ' (light eating day)' : ''); }
+  if(h && h.id === 'eat' && eatByProtein()) return fmt(T().pro) + 'g+ protein in Cal AI';
+  if(h && h.id === 'eat'){ var dk = d || todayKey(); return isLightEat(dk) ? 'Light eating day: counts as done \u00b7 aim for ' + fmt(calTargetOf(dk)) + '+ calories' : fmt(calTargetOf(dk)) + '+ calories in Cal AI'; }
   if(!h || !h.ladder || !h.ladder.length) return h ? h.target : '';
   var hs = state.stats && state.stats.habits && state.stats.habits[h.id];
   var lv = hs && hs.rank ? hs.rank.level : 0;
@@ -160,6 +183,7 @@ export function isActive(h, d){
 }
 export function activeHabits(d){ return state.settings.habits.filter(function(h){ return isActive(h, d); }); }
 export function T(){ return state.settings.targets || DEFAULT_TARGETS; }
+export function eatByProtein(){ return T().eatBy === 'protein'; } // calories paused: Eat enough = protein goal
 /* what a paid light day earns for this habit: full base XP when lightFull is on (Train: light days are programmed rehab work) */
 export function lightXPOf(h){ return h && h.lightFull ? BASE_XP : LIGHT_XP; }
 export function habitById(id){ return state.settings.habits.filter(function(h){ return h.id === id; })[0]; }
@@ -170,7 +194,7 @@ export function habitById(id){ return state.settings.habits.filter(function(h){ 
    calTargetOf(d) is the one place that answers "what was the calorie target on d". */
 export function isLightEat(d){ var doc = state.days[d]; return !!(doc && doc.m && doc.m.lightEat); }
 export function lightEatCap(){ var n = Number(T().lightEatPerWeek); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0; }
-export function lightEatOn(){ var tg = T(); return lightEatCap() > 0 && Number.isFinite(Number(tg.calLight)) && tg.calLight > 0 && tg.calLight < tg.cal; }
+export function lightEatOn(){ var tg = T(); return !eatByProtein() && lightEatCap() > 0 && Number.isFinite(Number(tg.calLight)) && tg.calLight > 0 && tg.calLight < tg.cal; }
 export function lightEatUsed(d){ var mon = mondayOf(d), n = 0; for(var i=0;i<7;i++){ var k = addDays(mon, i); if(k !== d && isLightEat(k)) n++; } return n; }
 export function calTargetOf(d){ var tg = T(); return isLightEat(d) && lightEatOn() ? tg.calLight : tg.cal; }
 /* carbs on a light eating day: protein is fixed, so the calories that come off come off carbs and fat in proportion.
