@@ -1,5 +1,5 @@
 // The one state object, the normalizers that keep stored data well-formed, and the habit activity rules.
-import { BASE_XP, COLOR_SLOTS, DEFAULT_SETTINGS, DEFAULT_TARGETS, EXTRA_CAP, INJURY_FREE_DAYS, LIGHT_XP, MEDICAL_WINDOW, TASK_LANE_ALIASES } from './config.js';
+import { BASE_XP, COLOR_SLOTS, DEFAULT_SETTINGS, DEFAULT_TARGETS, EXTRA_CAP, INJURY_FREE_DAYS, LIGHT_XP, MEDICAL_WINDOW, STAT_KEYS, TASK_LANE_ALIASES } from './config.js';
 import { addDays, clone, fmt, mondayOf, todayKey, uid } from './utils.js';
 import { beltOf } from './xp.js';
 
@@ -48,6 +48,7 @@ export function normalizeSettings(s){
       lightFull: h.lightFull ? true : undefined, // a paid light day earns full base XP instead of LIGHT_XP
       levelFloor: parseInt(h.levelFloor, 10) > 0 ? parseInt(h.levelFloor, 10) : undefined, // a belt kept through a ladder rebalance
       restManual: !!h.restManual,
+      stat: STAT_KEYS.indexOf(h.stat) >= 0 ? h.stat : undefined, // which player stat this habit feeds (Dec 31 2026); unset = the default for its id or name (core/player.js)
       lifePerWeek: Math.max(0, Math.min(2, parseInt(h.lifePerWeek, 10) || 0)) || undefined, // extra declared-only "Life happens" passes, any day, 0 XP, on top of the rest days (Money, Nov 6 2026)
       /* Medical Rest (Nov 9 2026): injury/illness days set only by Claude or the Coach, never a page button. Holds the streak and the sweep,
          pays 0 XP, doesn't spend a weekly rest; capped per calendar month (resets on the 1st, changed Nov 17 2026). Train gets 3 unless the saved doc says otherwise */

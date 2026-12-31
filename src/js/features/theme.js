@@ -8,7 +8,12 @@ import { salahTimes } from '../core/salah.js';
 import { toast } from '../core/effects.js';
 import { salahCfg } from './salah.js';
 
-var KEY = 'gol-theme', FLIP = 'gol-theme-flip', MODES = ['auto', 'light', 'dark', 'system'];
+var KEY = 'gol-theme', FLIP = 'gol-theme-flip', SKIN = 'gol-skin', MODES = ['auto', 'light', 'dark', 'system'];
+/* The look (Dec 31 2026): '27' = the black 2027 stat sheet, the default; 'neon' = Neon HUD, one tap away in the habits sheet.
+   The 2027 look is always black, so while it is on the light/dark setting below it rests (and is kept for Neon HUD). */
+export var SKIN_LABELS = {'27':'2027 Stat Sheet', neon:'Neon HUD'};
+export function skinPref(){ var v = null; try { v = localStorage.getItem(SKIN); } catch(e){} return v === 'neon' ? 'neon' : '27'; }
+export function setSkin(v){ try { localStorage.setItem(SKIN, v === 'neon' ? 'neon' : '27'); } catch(e){} applyTheme(); renderThemeRow(); }
 export var THEME_LABELS = {auto:'Auto · sun', light:'Light', dark:'Dark', system:'System'};
 export function themePref(){ var v = null; try { v = localStorage.getItem(KEY); } catch(e){} return MODES.indexOf(v) >= 0 ? v : 'auto'; }
 /* picking a standing setting ends any flip: the newer, explicit choice wins */
@@ -49,7 +54,10 @@ export function nextSunEdge(){
 function edgeText(f){ return (f.edge ? f.edge + ', ' : '') + timeOf(f.until); }
 
 export function applyTheme(){
-  var pref = themePref(), root = document.documentElement, nat = standing(pref), flip = readFlip();
+  var pref = themePref(), root = document.documentElement, skin = skinPref();
+  root.setAttribute('data-skin', skin);
+  if(skin === '27'){ root.setAttribute('data-theme', 'dark'); root.setAttribute('data-theme-pref', pref); root.removeAttribute('data-theme-flip'); return; }
+  var nat = standing(pref), flip = readFlip();
   if(flip && flip.mode === nat){ writeFlip(null); flip = null; }   // the standing setting caught up: nothing left to override
   var mode = flip ? flip.mode : pref === 'system' ? null : nat;
   if(mode) root.setAttribute('data-theme', mode); else root.removeAttribute('data-theme');
@@ -66,7 +74,11 @@ export function flipTheme(){
   toast((to === 'dark' ? 'Dark' : 'Light') + ' until ' + edgeText(f));
 }
 export function renderThemeRow(){
+  var sk = $('#skin-row'), skin = skinPref();
+  if(sk) sk.innerHTML = '<div><b>Look</b><small>' + (skin === '27' ? 'Black stat sheet with your six player stats. Always dark.' : 'The neon look from 2026, with the belt card on top.') + '</small></div>' +
+    '<div class="theme-picks" role="group" aria-label="Look">' + ['27', 'neon'].map(function(m){ return '<button type="button" class="gchip" data-act="skin" data-v="' + m + '" aria-pressed="' + (m === skin) + '">' + SKIN_LABELS[m] + '</button>'; }).join('') + '</div>';
   var el = $('#theme-row'); if(!el) return;
+  el.hidden = skin === '27'; if(skin === '27') return;
   var pref = themePref(), flip = readFlip();
   var line = flip ? (flip.mode === 'dark' ? 'Dark' : 'Light') + ' for now, until ' + edgeText(flip) + '. Then ' + THEME_LABELS[pref] + ' again.' :
     pref === 'auto' ? 'Follows the sun: light from sunrise to Maghrib, dark after.' : pref === 'system' ? 'Follows this device’s setting.' : 'Always ' + pref + ' on this device.';

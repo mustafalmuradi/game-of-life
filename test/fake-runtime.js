@@ -6,6 +6,10 @@
 (function (cfg) {
   'use strict';
   cfg = cfg || {};
+  // ---- the look (Dec 31 2026) ----
+  // Every walk written before the 2027 stat sheet describes Neon HUD, so a test page starts on Neon HUD unless the
+  // test asks for the new look with cfg.skin = '27'. Only a missing choice is filled in: a pick made on the page stays.
+  try { if (localStorage.getItem('gol-skin') === null) localStorage.setItem('gol-skin', cfg.skin === '27' ? '27' : 'neon'); } catch (e) { }
   // ---- seeded random (mulberry32) ----
   var s = (cfg.seed >>> 0) || 1;
   Math.random = function () {

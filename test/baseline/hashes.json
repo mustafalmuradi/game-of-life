@@ -1,544 +1,544 @@
 {
- "recorded": "2026-12-31T22:53:50.678Z",
+ "recorded": "2026-12-31T22:59:29.715Z",
  "frozenClock": "2026-10-07T15:30:00-04:00",
  "steps": {
   "10": {
    "name": "make sure Read is done",
-   "sha": "b858b8cd937c416ae0dbadc9a76a09ef64e3b389f69b115b809cbb1816244d0c",
-   "bytes": 242245
+   "sha": "778de3aa95c294e659b253d09d9ed9a75becb31d2b20e59559ddf5a75acfdec1",
+   "bytes": 243258
   },
   "11": {
    "name": "open extra sheet (Read)",
-   "sha": "284214a736c9e377db715eddb47c690c554116149377d4a4aa6f202f1474054e",
-   "bytes": 242688
+   "sha": "24b59a79a8b6d929d90c998fdbede1c8563260f10b6e7e18dd7f73eacfdea4fa",
+   "bytes": 243701
   },
   "12": {
    "name": "log preset extra",
-   "sha": "b54186fe2e900574894d23dc2de9c1ebeaa040596000ffc8354bca330c9ce459",
-   "bytes": 243207
+   "sha": "22da9475fe1358f4fc7a923dcac43e098529e44f0cd573718946f1f5d44157a1",
+   "bytes": 244220
   },
   "13": {
    "name": "open extra sheet, type a note",
-   "sha": "b85806ca904471db49527c113154611cee7be472acbcf0a3c66cb9c32cefbd84",
-   "bytes": 243559
+   "sha": "5091c6404bd8da26545255a54963f37966c9a2f370b8d608678e1a6f5ae8a643",
+   "bytes": 244572
   },
   "14": {
    "name": "remove an extra",
-   "sha": "c234c244a3c6efad84ac79cd555fbbcbf1b1d2c208c0e80d7e95d677ecbf7822",
-   "bytes": 243199
+   "sha": "3d398a0f424720e6424d95e96561e60d171e1c3629ad4b12da99638a4b460a13",
+   "bytes": 244212
   },
   "15": {
    "name": "Train: rest day",
-   "sha": "5149ca3506b92b8096a601e0369a84e5e83bc893b1bb899b19a08016828e6521",
-   "bytes": 243202
+   "sha": "d750b8504b982da2b898b57607fdcb631dfa24fcaec49c3ea796ea690913f181",
+   "bytes": 244215
   },
   "16": {
    "name": "Train: light day",
-   "sha": "f2761033519410076bf94ee958847cf6bf1822b74e9172e9e0385c31dc10a167",
-   "bytes": 243213
+   "sha": "de147c19971017f019eb215e12b316e16abc615a8871279daf3d8dfb732d7d1e",
+   "bytes": 244226
   },
   "17": {
    "name": "Train: done",
-   "sha": "461a2f9000b392a673c319b07dccf34738187f64df72dce36668bb2178eacfdb",
-   "bytes": 243407
+   "sha": "cda82b8fcc139226006561afbfbcd24544a9bcf768d096125c71773416171e94",
+   "bytes": 244420
   },
   "18": {
    "name": "toggle every remaining habit (clean sweep)",
-   "sha": "91ebab7e9ceb203635f7ff30bdf889431cc6d91931a477d8f72d652e652aee31",
-   "bytes": 243480
+   "sha": "00c989fdbedef39fd2b55c96d30a12e16a103ff168507daf3ebf847ab0f77166",
+   "bytes": 244409
   },
   "19": {
    "name": "open rank sheet (overall)",
-   "sha": "eb770a500d66cfd0b63e900d979df85a9a95e2ef9dc2d78dc380903f9f31a964",
-   "bytes": 255611
+   "sha": "9aa0cfe1955a130d8c9b538f27a662b7d2af8353070c0fdebb559aa5693d79ea",
+   "bytes": 256540
   },
   "20": {
    "name": "close rank sheet",
-   "sha": "1313c3e8b2cd01e7c97a161fb161cc114501350f2c44cc0824155a4d428f2383",
-   "bytes": 255621
+   "sha": "8880d64cbfbc6b8f8e8ed3b9e947e72aadfcdf4de50c28d11bebafa735ca2701",
+   "bytes": 256550
   },
   "21": {
    "name": "open rank sheet (habit)",
-   "sha": "caa9130bdc7cde6728c2d8fcc8826dcf63a43fe0a43d7d6dfa3e7b8fdb182c02",
-   "bytes": 247157
+   "sha": "9b2a32e0e5ddcab1323e97562217568b30d2e67c267b7b79b9762f516385c761",
+   "bytes": 248086
   },
   "22": {
    "name": "week prev",
-   "sha": "d392d3dca9499cc0ab003ed9876c661139e189d0b67a341a82239a505b31eb58",
-   "bytes": 244308
+   "sha": "637df4f162028083231df6b109fab27dc399d26f8d8e4ecccf50f98615807c78",
+   "bytes": 245392
   },
   "23": {
    "name": "pick a day",
-   "sha": "274199857ed53d398857feda3a863bade9a2434215a11e1c358be9c977c290c3",
-   "bytes": 243496
+   "sha": "4125127e1941060f4b88f86767d3507db62b9e8770edd56b6a760542aec4119d",
+   "bytes": 244348
   },
   "24": {
    "name": "toggle a habit on a past day",
-   "sha": "ab0d8c7e9064aac433d2ada6457c0098aa9e2feec11cfb368d2a8e0a72cffaa9",
-   "bytes": 243179
+   "sha": "cc1b170e6eff7ad2a18f83e3eb891496d944bab0044f71d0c42e797332e0e956",
+   "bytes": 244073
   },
   "25": {
    "name": "back to today",
-   "sha": "5ddfb57524434f84be4a4241dc93fe872790e3d046b316c3a362cd780190429a",
-   "bytes": 247111
+   "sha": "a5ba15bdc7817c8043ddefcb6676fcced6b5e8c12c562bc2c569d15337182273",
+   "bytes": 248040
   },
   "26": {
    "name": "week next is disabled on this week",
-   "sha": "5ddfb57524434f84be4a4241dc93fe872790e3d046b316c3a362cd780190429a",
-   "bytes": 247111
+   "sha": "a5ba15bdc7817c8043ddefcb6676fcced6b5e8c12c562bc2c569d15337182273",
+   "bytes": 248040
   },
   "27": {
    "name": "open settings",
-   "sha": "bd32ce042626a6dc8e6a08599d67f3e51906bea6d022d2cf552829d112753244",
-   "bytes": 254215
+   "sha": "d85ba308ca5b276726b21c020883806fce2facc47e98de0530a09bf19f9c9900",
+   "bytes": 258775
   },
   "28": {
    "name": "theme: pick Dark, then back to Auto (follows the sun)",
-   "sha": "cd893375f377b174cec41f1dc151203efb5fd455086108d2f315dd6daebbc27d",
-   "bytes": 254237
+   "sha": "50386c7dc304fc3e60cb8d379877c4d2419c5b635c22f7da971a954df8f59b7a",
+   "bytes": 258797
   },
   "29": {
    "name": "rename a habit, add one, pause one",
-   "sha": "1583f65bd6a8df5e4c7b2fdf4a33b38bd0dff4284cbf32c1c8ff10a3acb55727",
-   "bytes": 255146
+   "sha": "b6f562ad86ac4d3491ef412b0855612469c1523ea4a17930fce0697c878b3a44",
+   "bytes": 260138
   },
   "30": {
    "name": "save habits",
-   "sha": "c5c5758051c1cc1645b477545b64800545b46b13162b834be5ce7f2871cc0e33",
-   "bytes": 259679
+   "sha": "fee5567c63c566a15c1630fc60ce17932ba7954df3d2732a3d96b14d74ee47a8",
+   "bytes": 264713
   },
   "31": {
    "name": "reopen settings, resume, cancel",
-   "sha": "5e26f59048439707de9852e3a5c6b4333641f8935283dd5674aab188b56571ad",
-   "bytes": 259632
+   "sha": "2be3ec8991a0bbe265b6a857dbb0b81f1adcbc05d510a7efb419ac87514eca61",
+   "bytes": 264666
   },
   "32": {
    "name": "lifts: open sheet",
-   "sha": "bb9411be300820bd3b0aa564dd0bace5012d1a8d0d3976e4443aa3e02c9ca01a",
-   "bytes": 261910
+   "sha": "44033558a687dc97217f1808a25e401d31b7eaee5d0d0b4bded6c4ebc0727771",
+   "bytes": 266944
   },
   "33": {
    "name": "gym: start the rest timer, two seconds pass",
-   "sha": "e2787f7790cbe9f1de247d8aad470a6bf6b1796b557bbb2158152bf9e5020932",
-   "bytes": 265078
+   "sha": "73ad50084e5b061705c85aca3b66c52996556011b84cc3e762d6c4b67a1c9154",
+   "bytes": 270112
   },
   "34": {
    "name": "gym: switch to 3:00, pause, reset",
-   "sha": "79cafbda41ec644548c4b1bf1eef20ca8dd50043466ff6357398e5f3c26f5c01",
-   "bytes": 265078
+   "sha": "68fe0d94379058d7f5ac03974b80b4501e4c2cb1427f32269d57fa75ff9a63d1",
+   "bytes": 270112
   },
   "35": {
    "name": "gym: plate math for 230 lb",
-   "sha": "a3bb6ae61ef5fbaa6f270244a44fa4aac8e307a67c6f602576ad0eb1a69549e3",
-   "bytes": 265165
+   "sha": "46aa2eb590c4e8a14af881bb298dcba6ffafbd0a119b901674caab7005a7df5e",
+   "bytes": 270199
   },
   "36": {
    "name": "gym: rest runs out while the sheet is closed (pill, flash, toast)",
-   "sha": "5de279937d93ade35ebf7dfa85dcb47821e163948c7dc36c65355f9856dc1e17",
-   "bytes": 265007
+   "sha": "0032c2741a6fedf083cd9afb531f0a60905917d2e4d8ec6bd1d927faa1b7d487",
+   "bytes": 270041
   },
   "37": {
    "name": "gym: reopen the sheet",
-   "sha": "940cb20e38530d27fc33002983370d8d1104a6c3ac280f083594a64972544e5d",
-   "bytes": 264997
+   "sha": "800f7782c08db75cc6ced35403f8aee96f1f7db58942eea2fbfc1af6c9bb6069",
+   "bytes": 270031
   },
   "38": {
    "name": "lifts: choose a past exercise (prefill)",
-   "sha": "ab16af80a5fa00106a1e4e4a5afafba46e6ea60a8b108cf5a3bc9e1e168d0f79",
-   "bytes": 265055
+   "sha": "45d1b0390389f0ecf7aedc259544fecf0c78c4e2d378f1c917f3400e8343a842",
+   "bytes": 270089
   },
   "39": {
    "name": "lifts: fill sets and save",
-   "sha": "c2ccb58b06534f49aace7e10d2903823d3e429d489574d1a7d5ea116c166cac7",
-   "bytes": 269413
+   "sha": "45d9edaeede6c35058f98be7026bd94371f3fb780b70f24c7db734627d5f13ac",
+   "bytes": 274447
   },
   "40": {
    "name": "lifts: celebrate timers fire",
-   "sha": "eed5632f7f46db1fa3f272f4e833c1fb7712d168ec6cb2c4603af1fef0e03b8e",
-   "bytes": 269417
+   "sha": "930abca81aa634e1bd1797c8010f18a8b00a420e4ee5ab17c171fe1ac4c8d5a0",
+   "bytes": 274451
   },
   "41": {
    "name": "lifts: filter by location",
-   "sha": "a0a5028c0328e78994376d8bf3bbb758c99e437767315fd274cdb47fc1df66eb",
-   "bytes": 239304
+   "sha": "23557ff21b8bc182c8c15aba32b9181c41489951a0370ba3fd994e47294301e8",
+   "bytes": 244338
   },
   "42": {
    "name": "lifts: filter All, toggle ladder",
-   "sha": "a5abdba50c953af7122338ff134b2ec2cde2b5665eaa13d2cf024f6fa3c9684d",
-   "bytes": 271810
+   "sha": "0c2b86940e9fd64b1d513511dfd41c16dfe8f0fa33944b1806105b7d903d68e8",
+   "bytes": 276844
   },
   "43": {
    "name": "lifts: open lift progress",
-   "sha": "580084e359cf05ec74dadb0ea9f00b783e849e6f58d0067e6a7fe9b8e77c65ca",
-   "bytes": 271818
+   "sha": "d0fa9cbfa7c1e60fa41ab296ba45e5672b77fc483f7481dd60bf107a395cd999",
+   "bytes": 276852
   },
   "44": {
    "name": "lifts: arm delete",
-   "sha": "2b8c78d0cbfa94146ead384c3ec43679ffd98ccd1abd9bd2ba620480ddb1b381",
-   "bytes": 271837
+   "sha": "86291554b4925d86236b764ddb81803805a226737ca99281052d700731a77eb7",
+   "bytes": 276871
   },
   "45": {
    "name": "lifts: arm expires",
-   "sha": "580084e359cf05ec74dadb0ea9f00b783e849e6f58d0067e6a7fe9b8e77c65ca",
-   "bytes": 271818
+   "sha": "d0fa9cbfa7c1e60fa41ab296ba45e5672b77fc483f7481dd60bf107a395cd999",
+   "bytes": 276852
   },
   "46": {
    "name": "lifts: delete for real",
-   "sha": "d443237c7106e83008b0541d12080e83c334a0715cbc0fc0746383b490d1ac33",
-   "bytes": 268769
+   "sha": "6e482d515b45abeea2584fe902060071ddab4f6f50ea72ea73c36d46c14d40d3",
+   "bytes": 273803
   },
   "47": {
    "name": "lifts: save with a validation error",
-   "sha": "a297f7fbcc647cb9ab6b6c4be8e1f3dfda6609ac6ccd2699040ac4170dd72f0a",
-   "bytes": 268151
+   "sha": "9baefb38fbc78b385ccc5058861f539ca2132714edde13b9ad6f1b90435f7cd1",
+   "bytes": 273185
   },
   "48": {
    "name": "lifts: band set, light band, yesterday",
-   "sha": "451138a039b304ab8b096d25f3e7b349ebb1196f790650a95e6575813f0f07c4",
-   "bytes": 270815
+   "sha": "a393df0eeb3c8b90c9d310e1e4bd9932f6878cd24eae5efda0c24c9e5adf8e79",
+   "bytes": 275849
   },
   "49": {
    "name": "lifts: band set, thick band, today (prefill keeps the band)",
-   "sha": "c25478a34d2a99e04bc7bb748c924b293f34f1194c61eb3d22c731cd176ba142",
-   "bytes": 269757
+   "sha": "4e5626a18538ce99771269133f3cbf9b920ee37bd5b30d359effa9496ef9d52c",
+   "bytes": 274791
   },
   "50": {
    "name": "lifts: band progression panel open",
-   "sha": "e87df3650752b5754fd728d3cd32993bbdad139d88d6e7e762a1ed871b81706e",
-   "bytes": 269773
+   "sha": "539aaa0a25e372083b7aa4e936b35c11d29fe9f6244e7330b092aa998326c676",
+   "bytes": 274807
   },
   "51": {
    "name": "today: band day shows Train as light",
-   "sha": "e83f678dd902ead539e373232f0d82adfced919b0f3b46486b4c436d0fa05fb2",
-   "bytes": 269781
+   "sha": "cf812c3159fb713700eb70cbbc80df7fd4c91eee6d9ae2cc8b2784e5efec44d3",
+   "bytes": 274815
   },
   "52": {
    "name": "body: open check-in",
-   "sha": "20c5c3868052a1425169478787a1c18fd3bf9a432df2485d7711a111b7f6e292",
-   "bytes": 271756
+   "sha": "360bed001daaa256c2a488d79a591a7e389e67da5efd8dd0ce5461ed636e45b7",
+   "bytes": 276790
   },
   "53": {
    "name": "body: fill and save check-in",
-   "sha": "4ac974d29578bdc66b3749a7ec8bc58d42f561b8cf8dd211c35e587483001d56",
-   "bytes": 271791
+   "sha": "ecd33dd495d82e6759d5db10a329be3862daa77da09dcee8f55faa2b88f72f3f",
+   "bytes": 276825
   },
   "54": {
    "name": "body: toggle filter",
-   "sha": "ca4f6baf9998b4a148c42129ff64a51a9f53820c2b445d79fe10ebfa25f244e4",
-   "bytes": 272110
+   "sha": "7a7a2dbcbb05b04a3a731815aaac53659aaf06b9ee0a115fdebd41149c564fd4",
+   "bytes": 277144
   },
   "55": {
    "name": "body: previous week",
-   "sha": "4f6a478236c76553ca6ad46a1622a0de2901cc22c5bcdeafe4a23d6999dbbb95",
-   "bytes": 272107
+   "sha": "dbafa1b1f4bff0b742470d12266d29c09fce343fa28dccdc01fe25afc96309c0",
+   "bytes": 277141
   },
   "56": {
    "name": "body: next week",
-   "sha": "ca4f6baf9998b4a148c42129ff64a51a9f53820c2b445d79fe10ebfa25f244e4",
-   "bytes": 272110
+   "sha": "7a7a2dbcbb05b04a3a731815aaac53659aaf06b9ee0a115fdebd41149c564fd4",
+   "bytes": 277144
   },
   "57": {
    "name": "body: apply calorie suggestion",
-   "sha": "0a36f071c7d25191b3a162bd9a48d3a8ec789b96c12f2a79f64dc198c75ff587",
-   "bytes": 272144
+   "sha": "0ebda8895f2b0ee4d850358ba59ca438f77fbd16d96a7951938d449c2d3daba0",
+   "bytes": 277178
   },
   "58": {
    "name": "progress: hover chart bar",
-   "sha": "3fb6cce72705abbdddcbf6fd813c7e5a4c3bea79af69f685495436655fca8d6d",
-   "bytes": 272692
+   "sha": "e217ec117df64646a14d6f557b671c9ffc960ebdaff6dc1e57a5213363db4b0f",
+   "bytes": 277726
   },
   "59": {
    "name": "progress: click heatmap cell",
-   "sha": "075b120e1b171550044014baa04a65163b8ca8e75ca570ab5ad33e53cce0fbde",
-   "bytes": 272799
+   "sha": "b9e94db340262ab0f66c659fe20f2c0a7914c9e8084067acebf62b14c97d074a",
+   "bytes": 277833
   },
   "60": {
    "name": "progress: set a reward",
-   "sha": "5c86d8ab6b089a37b687f1765034395687b8c49329eeb16e171fa0850324815c",
-   "bytes": 278420
+   "sha": "08d343e9b4ea4b298080a8bdd60caccfc484e1bd533e4782399d7c9a61073cfd",
+   "bytes": 283454
   },
   "61": {
    "name": "progress: open day from heatmap",
-   "sha": "7cbd24f128fdf4416b7739e43a431bdd37290e9fc468f6e0a2502d735e0bc1d6",
-   "bytes": 274102
+   "sha": "5bb05af17a2234e8869bacf2f5910ee782452f55a65c8c21f9f8d76ad6646ee0",
+   "bytes": 279034
   },
   "62": {
    "name": "build: select a node",
-   "sha": "1c8b419e3b62b46ca3d572d6d9fbcdaf2055dc5f76cf5507d2906398ec8c7c8f",
-   "bytes": 274601
+   "sha": "70f7423ba349f5717eea1a2fd93f4224f893e4e8764f6658547fef4be1516775",
+   "bytes": 279533
   },
   "63": {
    "name": "build: new ship from node",
-   "sha": "11c95a2facdacb1dc7fa7505d102ae3b6e2ab17cc5033a18225075536c327af1",
-   "bytes": 276875
+   "sha": "b745d79c5734dccbcbc802a96bde54e91e39c1406d53e5c6252803afddec8ac4",
+   "bytes": 281807
   },
   "64": {
    "name": "build: new node with a link",
-   "sha": "0b6a38b1919070ce16f1cea58c1f0e730e51831b884aed2e26f70605eda5d0a4",
-   "bytes": 279024
+   "sha": "06f39e4c1a9d3b719e00f064de76d39ea00bd50dfd76ac4083a7d77c77db4bd0",
+   "bytes": 283956
   },
   "65": {
    "name": "build: new skill",
-   "sha": "5cb668f3c4ad405064485ae4fe2247c09a9a37c9a9300f1de0e2f8591b4dfed5",
-   "bytes": 278564
+   "sha": "498aaed9d7be465024bcfb1bbd7fc95ff93fc9645cc866c02acd810c2404b539",
+   "bytes": 283496
   },
   "66": {
    "name": "build: edit a ship, delete it",
-   "sha": "516e7dbeca9fc812844b5992ab195394ef17fdb58dc046e6e1a350d46f08cf2b",
-   "bytes": 278560
+   "sha": "fa063419094c502172243e50b41f64307551559c128370e98aa78fb6b076b6b6",
+   "bytes": 283492
   },
   "67": {
    "name": "build: unlink, show all, ladder",
-   "sha": "e3b110d593c7b030536a44049434c26d0c188859b898afe55eebbace9b6e90f6",
-   "bytes": 280140
+   "sha": "012e4cccfdd520ece666157becf8165cec3ae0dc2a05a219aa35be0029a38a6c",
+   "bytes": 285072
   },
   "68": {
    "name": "build: clear selection",
-   "sha": "70ae3e65a86e119c06b37d61073e647dc590aba9d43b911ab17ae194c99429d7",
-   "bytes": 279589
+   "sha": "148e4027b188b9eb83547dc5c469bc9daeefe1f6bfc15e42f594c79e5cf3c744",
+   "bytes": 284521
   },
   "69": {
    "name": "coach: open",
-   "sha": "2e662c8696ac6423b2dff2fd9920889ec061ce40ea85f83aee89acab2f44d5c3",
-   "bytes": 279579
+   "sha": "e2bec17773e1e751c695c83062e9b84670673dfa2deb98e4999e449a89ff37bd",
+   "bytes": 284511
   },
   "70": {
    "name": "coach: send a message (scripted tool call)",
-   "sha": "8a233622d1435903de44d4db868649345a44ddf45cbce9600d5e79940dcac0fb",
-   "bytes": 282908
+   "sha": "f01e6c041b7dcf3a895965cb1c22026a2a3165bde96b1d3012fc518435b1ed28",
+   "bytes": 287840
   },
   "71": {
    "name": "coach: undo the change",
-   "sha": "91ead16181f4b265b90e57760c60940bc2f7945100d2bb5b5a7c12d8558e2344",
-   "bytes": 282792
+   "sha": "82c5940191af553fc42b79c3b6c2f800071a4a4f24482d961bcad587c8715382",
+   "bytes": 287724
   },
   "72": {
    "name": "coach: send another (plain answer)",
-   "sha": "ce88c3e06ef82b6676c70b25b4983b01f1d82ed676f9644f13935940fbb493d9",
-   "bytes": 284553
+   "sha": "dc0084b371ea871d83f8b419b2605a80541330f8c662aeb59d1f8f24c5512c84",
+   "bytes": 289485
   },
   "73": {
    "name": "coach: new chat, close",
-   "sha": "0fef4cff8e87372ab33a7989d722580964be1b67c767df0f7fc70e0e6b98c682",
-   "bytes": 283797
+   "sha": "9fb15e2be5cf58fb212736c45b03322964fffffcd56730d99c4a69afb73b06f6",
+   "bytes": 288729
   },
   "74": {
    "name": "cloud write fails once, then retries",
-   "sha": "b766b5d7922964d436dbcf146c14abac9267331b1d97f7965b661e5c3f7a6005",
-   "bytes": 287532
+   "sha": "4eefc3a30f40fc93d6099185da4354847cbc46e46e090b89e96ce6b4a094c19f",
+   "bytes": 292413
   },
   "75": {
    "name": "midnight rollover",
-   "sha": "6010468b01a9e992f26f5fc7244df7eb42fd7368eef865e262e7da75fc3dee07",
-   "bytes": 287674
+   "sha": "5b13b0aa830651682da55d75641f7827b56355b8eeebd73e4ab83425f6d1303c",
+   "bytes": 292555
   },
   "76": {
    "name": "wind-down: card shows past bedtime after midnight",
-   "sha": "8417d8309f9a5d9097d1499e6ff1022e026d84d956ca74b0628bc84f9e1ce6d8",
-   "bytes": 297406
+   "sha": "3b8550b22c717505091f029981c1f0dec143ff4db5e44d69616dc035a42e49e8",
+   "bytes": 302605
   },
   "77": {
    "name": "wind-down: life happens pass (Bed on time keeps its points)",
-   "sha": "6c01821acd8aa5d612966b256cb255523b017d2f5dd728ed8fff9835f127d671",
-   "bytes": 297570
+   "sha": "641ad471da1944921d368ca97f26d4920f7d2c485207a4fe2d08fd5900ddd769",
+   "bytes": 302769
   },
   "78": {
    "name": "wind-down: undo the pass, then take it again",
-   "sha": "6c01821acd8aa5d612966b256cb255523b017d2f5dd728ed8fff9835f127d671",
-   "bytes": 297570
+   "sha": "641ad471da1944921d368ca97f26d4920f7d2c485207a4fe2d08fd5900ddd769",
+   "bytes": 302769
   },
   "79": {
    "name": "wind-down: in bed now logs the bedtime (late, but the pass holds the points)",
-   "sha": "56a7a646552aa5ef0caeb0c8e3e2d6ed0732ca5348180e214702c7d24552c67d",
-   "bytes": 296890
+   "sha": "270bfda37260b3faaedc3b7337068c0482c36df59dd59a5db75930f34fd21ca2",
+   "bytes": 302089
   },
   "80": {
    "name": "wind-down: undo brings the card back",
-   "sha": "f08578beceb11712d696ce353818b2bf80205f53573571eb457130aea5b3be21",
-   "bytes": 297433
+   "sha": "5abea5ed2018d3fb7af07f58dbd5cc405fbef21d2b73ff8ffb164b77018270fc",
+   "bytes": 302632
   },
   "81": {
    "name": "wind-down: in bed now, for real",
-   "sha": "56a7a646552aa5ef0caeb0c8e3e2d6ed0732ca5348180e214702c7d24552c67d",
-   "bytes": 296890
+   "sha": "270bfda37260b3faaedc3b7337068c0482c36df59dd59a5db75930f34fd21ca2",
+   "bytes": 302089
   },
   "82": {
    "name": "reload: cache round-trip",
-   "sha": "e253e50b978649af57d286e584d918836a81cab5a1e18a43018542bbe528813a",
-   "bytes": 80543
+   "sha": "746df95a3011b1b38b8b6fd2adf1f2b4438e7631af75b7d2ea0deffe3a77c4a6",
+   "bytes": 81679
   },
   "83": {
    "name": "tasks: quick add",
-   "sha": "5a0811fa382c17fe5327f5e4ac44a019f503e0201e680b1ffb98085f1127798f",
-   "bytes": 82186
+   "sha": "ff99fe4709789d38ebdaf90f4918cbcf4a06a6e20b90318053284e851da0cc6e",
+   "bytes": 83322
   },
   "84": {
    "name": "tasks: add a second",
-   "sha": "c04dda1c26d60983130cabf70546341ff2a0caef3cd608af114ebde7776e8690",
-   "bytes": 83471
+   "sha": "956e0a836f5f60f63f3aca452c6199c953315db98e72393f1e445ef9447ea361",
+   "bytes": 84607
   },
   "85": {
    "name": "tasks: lock plan",
-   "sha": "ce5ed4d654218c50b5d556fe2127cc80287d13c1df2eeedf0a6e18de622994ae",
-   "bytes": 83485
+   "sha": "9d9fba3588a18333d14f0cffc48b6c295094f6482c7d7bca5f2de6cebd27e2bb",
+   "bytes": 84621
   },
   "86": {
    "name": "tasks: edit the second",
-   "sha": "f06dfa814865eae97632b0a1135b979001a445e0dba0dc37cec2e9007ae307ed",
-   "bytes": 83757
+   "sha": "d0943364fe0bcf9f48b3070dde3fa00c05f31b37fa2622aa1128f90522b46d77",
+   "bytes": 84893
   },
   "87": {
    "name": "calendar: today's events card is on Today (fake connector)",
-   "sha": "c21c7881e4bd17698b8a5c4054ce45d910b0b51a9b814d2e450f19ca9378b4f1",
-   "bytes": 83765
+   "sha": "75c6600b1a333929e3cb00f22b9c46cf3219a0c7939d94afa7059376ee18bb48",
+   "bytes": 84901
   },
   "88": {
    "name": "calendar: add the second task to Google Calendar",
-   "sha": "622844b28adf50bf18f3f0ec49689517bcb0df970c18229afdf8b0d45a7aa0c7",
-   "bytes": 84089
+   "sha": "b414cdcf812d32bee4866c7af054679001f77919380c5c87e06d0881e95187c9",
+   "bytes": 85225
   },
   "89": {
    "name": "calendar: reopened task shows it is on the calendar",
-   "sha": "622844b28adf50bf18f3f0ec49689517bcb0df970c18229afdf8b0d45a7aa0c7",
-   "bytes": 84089
+   "sha": "b414cdcf812d32bee4866c7af054679001f77919380c5c87e06d0881e95187c9",
+   "bytes": 85225
   },
   "90": {
    "name": "tasks: timer on",
-   "sha": "67d8eb3d8326cbd80c4a15b0d79400dd0ff20d81ec44137ea6449a77561960a1",
-   "bytes": 84135
+   "sha": "7e07dcc32f4090736a64af4e124f177aaf38eeba52ac9867c06f0785581b7524",
+   "bytes": 85271
   },
   "91": {
    "name": "tasks: done first",
-   "sha": "be79591b7dc10e1d8ddd6789d45f5bd4049a259870a00c9591789342106458fa",
-   "bytes": 83988
+   "sha": "f35a48f5cac73668d56e4388c4d079e4662d6dce35143680fc93b358d0cec37e",
+   "bytes": 85130
   },
   "92": {
    "name": "tab: tasks",
-   "sha": "d1a88af0bf400cbbd41b1369781d755a8145c3e5c548aed847f7e2f1d554abc6",
-   "bytes": 92457
+   "sha": "8ce9153704bad0473b1e5712dd4925853041c86b89c7079688694d85c9d9f78c",
+   "bytes": 93599
   },
   "93": {
    "name": "tasks: quick add from the Tasks tab",
-   "sha": "a767101128452e90f9cd3ebda957678bb52a0dc4ffa5b62be6c607178e7f730d",
-   "bytes": 93742
+   "sha": "13a49a1ec2e997b77bc38eeef91c9231e365c096fe1cadc7a665497f8214beba",
+   "bytes": 94884
   },
   "94": {
    "name": "tasks: plan tomorrow",
-   "sha": "51a5e30faf1ff95985700da63a0673a30a117f07fe33ed1a64e447ec289bc2ac",
-   "bytes": 92634
+   "sha": "c5086ef559e7bbf1e600493766b1b69336147553e23f27c6c90330e2737f86b5",
+   "bytes": 93776
   },
   "95": {
    "name": "tasks: move one to tomorrow",
-   "sha": "d8ee47dee395c807ef38a6b3a480675a6ee891fd61603b85e35e4c2640d9268a",
-   "bytes": 94666
+   "sha": "b595175d63a0d897f7bcb4f7d1430dac55d768a64e16fc5a086debe9e42869bb",
+   "bytes": 95808
   },
   "96": {
    "name": "tasks: next week and back",
-   "sha": "d8ee47dee395c807ef38a6b3a480675a6ee891fd61603b85e35e4c2640d9268a",
-   "bytes": 94666
+   "sha": "b595175d63a0d897f7bcb4f7d1430dac55d768a64e16fc5a086debe9e42869bb",
+   "bytes": 95808
   },
   "97": {
    "name": "tasks: recurring template",
-   "sha": "0d0acd6f5215bee08bea2f0a33a029c95169bc928c108350eef618f4d95697b8",
-   "bytes": 102218
+   "sha": "c6248932d66c7f54b7f4939f8ecc0ed39741dc5bcdb3563ece6e869367f4abc8",
+   "bytes": 103360
   },
   "98": {
    "name": "tasks: drop one",
-   "sha": "4697fc049a6daa241b367c48f1704b3fb8e610a27c1b547a409354181f0fd7ad",
-   "bytes": 101990
+   "sha": "7492a1d4c7dca090ca27858e51ae26aedb81486cacb8240a5206db4c4551f4d0",
+   "bytes": 103132
   },
   "99": {
    "name": "tasks: close day",
-   "sha": "96b57d1641c2598e320ae4e41e742736f0b4969173c9aee6aa23d64873ed0a1d",
-   "bytes": 101918
+   "sha": "4dfce66be1ac5b0fafa22edb1cffd773f48076c5a3f04e411fc1c630369845ae",
+   "bytes": 103060
   },
   "100": {
    "name": "visibility change flushes",
-   "sha": "96b57d1641c2598e320ae4e41e742736f0b4969173c9aee6aa23d64873ed0a1d",
-   "bytes": 101918
+   "sha": "4dfce66be1ac5b0fafa22edb1cffd773f48076c5a3f04e411fc1c630369845ae",
+   "bytes": 103060
   },
   "101": {
    "name": "month view: tap the week to open it",
-   "sha": "ce4415c7641d76cd9c05b66bb1071dc63975164b6d52f8634fb42b3cf2a5c9b4",
-   "bytes": 104279
+   "sha": "c5d16fba3ff4543c0f246afe537ef1ce4199bdb2a8d2be50e9b84dfb7775114a",
+   "bytes": 105421
   },
   "102": {
    "name": "month view: previous month",
-   "sha": "f2e3a063f0cc6b2f04eb73427596fa158ccc79fa73b44df3090d86a02af647d0",
-   "bytes": 104106
+   "sha": "fa9f65c3e8779bfaacadd325b1e219b8adb1b3aa699a53dc1d3218bf1e9c011e",
+   "bytes": 105248
   },
   "103": {
    "name": "month view: next month",
-   "sha": "ce4415c7641d76cd9c05b66bb1071dc63975164b6d52f8634fb42b3cf2a5c9b4",
-   "bytes": 104279
+   "sha": "c5d16fba3ff4543c0f246afe537ef1ce4199bdb2a8d2be50e9b84dfb7775114a",
+   "bytes": 105421
   },
   "104": {
    "name": "month view: tap a day jumps to it and folds back",
-   "sha": "31305efe40281f1f1e76e82ee9f3ec114c407ef3145c0884be61f70ebe24a04f",
-   "bytes": 97631
+   "sha": "7dc157e3a5f13834470a142e510bf7229491a44a514616222e5a4d23060ed477",
+   "bytes": 98585
   },
   "105": {
    "name": "month view: open from the title, close from the title",
-   "sha": "31305efe40281f1f1e76e82ee9f3ec114c407ef3145c0884be61f70ebe24a04f",
-   "bytes": 97631
+   "sha": "7dc157e3a5f13834470a142e510bf7229491a44a514616222e5a4d23060ed477",
+   "bytes": 98585
   },
   "01": {
    "name": "load (cloud connected, or local mode with --noruntime)",
-   "sha": "3de044c539e62281b661a9ec984094865287e7dfa390398251376cb694c67cf6",
-   "bytes": 81633
+   "sha": "8789aa9a1b3a319f0718860be491e9ef56fcfefe6cb5a9b4946d9b4d4188c61b",
+   "bytes": 82646
   },
   "02": {
    "name": "tab: lifts",
-   "sha": "e5b543b7506e674293d514f6c706c3a443302a6dc0b924225af9b9379a6f4bc3",
-   "bytes": 148538
+   "sha": "12bcf5618e05004e4592aeb771c12ab818cb0daa9f4ef7dea1e4a013311ad82d",
+   "bytes": 149551
   },
   "03": {
    "name": "tab: body",
-   "sha": "ae31933861b3994a675272b2cddfc6f18f83177645095b8c3a4c8fda7f7be965",
-   "bytes": 148538
+   "sha": "73e2574664c50c8068c7261b029deecc748a25a069ea2b118bfee4d3079d77bd",
+   "bytes": 149551
   },
   "04": {
    "name": "tab: progress",
-   "sha": "928a079edb77687f65e997d691c304a45f64badf32a296d3a1c7b016aaff5bf8",
-   "bytes": 231393
+   "sha": "52b8025f30801829a2e760b1ef2253498aaae10b2b26ad05308bb23352993340",
+   "bytes": 232406
   },
   "05": {
    "name": "tab: build",
-   "sha": "0486a9036ede877478f8e60b1c7387277a066448670c4b48899e81dff3fc73d1",
-   "bytes": 242588
+   "sha": "0c7ae14ff629908696ba80e4b2143a65de86f38677fd2db89df1de9b04b92633",
+   "bytes": 243601
   },
   "06": {
    "name": "tab: today",
-   "sha": "87760e1619b8c24847244a757a7faec6cba38cf48ea02e3ff2bccafa290866ea",
-   "bytes": 242588
+   "sha": "583f5f4e96e2fe2ae52e969c5ea59aac37fa232136313e2c47771a0c51f5e10b",
+   "bytes": 243601
   },
   "07": {
    "name": "calendar: the 3 PM event is live, Maghrib is next (fake connector)",
-   "sha": "87760e1619b8c24847244a757a7faec6cba38cf48ea02e3ff2bccafa290866ea",
-   "bytes": 242588
+   "sha": "583f5f4e96e2fe2ae52e969c5ea59aac37fa232136313e2c47771a0c51f5e10b",
+   "bytes": 243601
   },
   "08": {
    "name": "toggle Read",
-   "sha": "1c2765886a7fb96a193bd0c40130defd71b9e85a982997a38af940466e252299",
-   "bytes": 242045
+   "sha": "6f62eba8f30ba3944c806247de39e3cbb3214bd54a4e01c1167b4c7269511642",
+   "bytes": 243100
   },
   "09": {
    "name": "toggle Read back",
-   "sha": "b858b8cd937c416ae0dbadc9a76a09ef64e3b389f69b115b809cbb1816244d0c",
-   "bytes": 242245
+   "sha": "778de3aa95c294e659b253d09d9ed9a75becb31d2b20e59559ddf5a75acfdec1",
+   "bytes": 243258
   }
  },
  "console": "58f3b8602c3272be7c7fda05e05918d1de33265522d179e9c8438fe97762e56c",
  "shots": {
-  "light-today": "e365c8a4dc3433cb104723109e550089e9d1ff54dd819c9bdae0485b044773b9",
-  "light-tasks": "453621c234083055204ea53911af790945e5358e0a951752a51cd6f3706025ca",
-  "light-lifts": "2ed4ac3586dcb99ac0b441595dce06713ec5923688821faea3459d50cac780fd",
+  "light-today": "c41b016812a030f20ba9593ae2bec4aa271fc1eb4ab1cf9b49167139af1f3b41",
+  "light-tasks": "79f3206c803cb01944aeeb4a3ae0b7745aee58a87deee957791a952b20093a06",
+  "light-lifts": "bc43e22f28c3b60e8a0a0662e190c732239e006f9a64fdaf8b6c6f63b6a064a8",
   "light-body": "8c48fe089ef0a71f2ddd0058f5164de54621c346e7aaae8184175f1f00f3f983",
   "light-progress": "8d8fb592d8199d368a6a55ca390e792ea7a3a71fa2117b924f47a260fff04363",
-  "light-build": "613f28e0ed35eec044394f052958c743ee04baab22b3ab32c2609c0fa24aa7f5",
+  "light-build": "c51f227a51c2007485f9f65876db51a908346b5ca03757c008740df86bf9379e",
   "dark-today": "b7cb1eca7fc001924e769a3199f28d4e1fda3051aa250a2045b5f7a729335179",
   "dark-tasks": "d491579e20819cfeae3a3203a8142c8725902167a2dc8523ff88c90de1e4cf65",
-  "dark-lifts": "39fb1ebc80c5ead18b584a74c5b6f375d1cb204bfdc0c7a72297f8ba1f19094b",
+  "dark-lifts": "047b0f426d6117a2fac3c4ad31527fdc0fb58151734cd20eb7afdf4e4b6724e0",
   "dark-body": "75e898effede447d678642421f41d8446522e9f08dbff4608e10d37e25c37391",
   "dark-progress": "1a19b560628516b818357ad709287107d05764b20cf195d3cfbd08861931a97f",
   "dark-build": "fea563944db3bc8d95c61bdce8a64061bb50531a3991a683441f734b3443b753"

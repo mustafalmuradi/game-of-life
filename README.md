@@ -23,7 +23,7 @@ The architecture plan lives in the Claude doc "Game of Life v3 Architecture".
 | --- | --- | --- |
 | `app.js` | events + boot | The composition root. The only file that imports everything. |
 | `features/` | `today`, `stacks`, `salah`, `winddown`, `calendar`, `tasks`, `progress`, `lifts`, `gym`, `body`, `photos`, `build`, `coach` | One file per tab or card. Each tab calls `registerTab()` when it loads and keeps its own UI flags behind small exported actions. |
-| `core/` | `config`, `utils`, `state`, `xp`, `strength`, `salah`, `stats`, `store`, `effects`, `svg`, `art`, `render`, `sheets` | Shared by every tab, imports nothing above it. `store.js` is the only file that talks to the database, with one exception: `features/photos.js` reads and writes its own `photos` collection and the asset store (see "Progress photos"). |
+| `core/` | `config`, `utils`, `state`, `xp`, `strength`, `salah`, `stats`, `store`, `effects`, `svg`, `art`, `player`, `render`, `sheets` | Shared by every tab, imports nothing above it. `store.js` is the only file that talks to the database, with one exception: `features/photos.js` reads and writes its own `photos` collection and the asset store (see "Progress photos"). |
 
 `npm run check` prints the cascade proof and the line-by-line difference between
 the modules and the original script (98.7% of lines moved verbatim; the rest is
@@ -44,6 +44,7 @@ node test/ambient-charge.mjs   # the backdrop's charge and the ring (part of npm
 node test/light-eat.mjs    # light eating days: scoring, weekly cap, review, Coach, the Today button (part of npm test)
 node test/stacks.mjs       # "Want to make it easier?": the slide on a habit row, the sheet, the lines and their checks (part of npm test)
 node test/header-fit.mjs   # the header at every width, real fonts (part of npm test; see "Header fit")
+node test/player.mjs       # player stats and the 2027 look: the engine, the player card, the Look switch (part of npm test)
 ```
 
 The app is served locally and driven through a 105-step scenario with a seeded
@@ -289,7 +290,60 @@ turns the total loaded (both sides, no bar, his convention) into plates per
 side, with a bar option. A screen wake lock holds while the sheet is open or a
 rest is running.
 
+## The 2027 look and player stats (Dec 31 2026)
+
+Two things shipped together, and both are switched by one setting.
+
+**The look.** `css/skin27.css` loads last and is scoped to `:root[data-skin="27"]`: black, mono (JetBrains Mono for
+display and numbers, Space Grotesk for body copy), flat, no glow and no ambient layer. Colour belongs to the six
+stats only. It is the default. `features/theme.js` keeps the choice on the device (`localStorage` `gol-skin`: `27` or
+`neon`) and writes `<html data-skin>`; the habits sheet has a **Look** row with both. Neon HUD is every stylesheet
+before `skin27.css`, untouched. The 2027 look is always dark: while it is on, `data-theme` is `dark`, the header
+light/dark button and the Theme row rest, and the stored theme setting waits for Neon HUD.
+
+**Player stats.** `core/player.js`. Six stats in the order he gave them, clockwise from the top of the hexagon:
+Body, Spirit, Mind, Money, Build, Love (`STATS` in `core/config.js`). The rule he asked for was to move past streaks
+as the measure, so a stat is a running total that only goes up: a day with nothing done adds 0 and takes nothing
+away. Nothing is stored. `computePlayer()` re-scores the whole history on every render from the days, the daily
+tasks, the ship log and the skills, so the numbers below can change and every past day follows.
+
+| Source | Points |
+| --- | --- |
+| Habit done | Train 8, Eat 4, Bed on time 3, No Vaping 3, Ice 2 (Body) · Sunnah prayers 12 (Spirit) · Read 12, Meditate 8 (Mind) · Money-producing work 14 (Money) · any other habit 8 |
+| Extras | +2 each, up to the habit's cap |
+| Train light day | half the habit's points. A rest, a Life happens pass and Medical Rest pay 0 |
+| Finished task | +3 to its lane's stat (Body, Islam → Spirit, Money / Ock Spot / Upsurge → Money, Build). A Family task is +10 Love. Home feeds nothing |
+| Ship log → Build | ship 6, live 8, launch 8, connect 5, upgrade 4, fix 2 |
+| Skill learned → Mind | 10 |
+
+- **Day cap:** 24 points a stat a day (`DAY_CAP`). A full day is about 20.
+- **Level:** `floor(1 + (points / 0.125)^(1/2.5))`, top 99. About 4 to 5 full days a level around 45, about two
+  weeks near 90. **Overall** is the mean of the six levels with their fractions, rounded down.
+- **Which stat a habit feeds:** `habitStat()`. The habit's own `stat` field if set (the habits sheet, "Feeds stat";
+  `normalizeSettings` keeps only a real stat), else the table for the built-in ids, else its name (`NAME_RULES`),
+  else Mind.
+- **Season 2027** (`SEASON` in config): Jan 1 to Dec 31 2027. The card shows the day number and the overall gained
+  since Dec 31 2026.
+
+On the 2027 look `renderBelt()` in `core/render.js` hands `#belt` to `renderPlayer()`: on Today the full card
+(season line, hexagon, six tiles with level, progress to the next level and today's points, a replay of the last
+two months), on every other tab one compact row. The polygon and the numbers move by `requestAnimationFrame` from
+what was on screen to the new values, so a re-render mid-run carries on. A tile opens that stat in the rank sheet
+(`statSheetHTML`). A level gained within 2.5 s of a tap plays `powerUp()`. On the same look the habit row shows what
+a check pays (`.st-hint`, "+12 Mind") in place of the XP hint, the day card totals the day's stat points
+(`dayGainsHTML`) in place of the XP and sweep lines, and the flame chip and the belt chip leave the row.
+
+Streaks, XP, belts and trophies are not changed and not removed: they are scored as before, shown on Neon HUD as
+before, and on the 2027 look they live under **Belts and ranks** on the player card. Belt promotions and trophy
+screens still show on both looks.
+
+`test/player.mjs` covers the engine in Node and the look in a browser. Every older walk runs on Neon HUD:
+`test/fake-runtime.js` starts a test page there unless the test passes `cfg.skin = '27'`.
+
 ## Theme follows the sun
+
+This section describes Neon HUD. The 2027 look is always dark (see "The 2027 look and player stats").
+
 
 `features/theme.js`. By default the page is light from sunrise (Shuruq) to
 Maghrib and dark from Maghrib to sunrise, using the same prayer-time engine and
@@ -336,6 +390,11 @@ desktop browser may have and a phone never does, so where the pointer is a mouse
 the rule leaves 17 px for one (`--sb`) and the name comes out about 2 px smaller
 in a narrow window. The numbers in that block come from measuring Orbitron 800,
 so a change to a button, a gap or the font changes them.
+
+That is Neon HUD. On the 2027 look the name is JetBrains Mono 700, which is wider at the same size, and the
+light/dark button is hidden, which frees more room than the wider name takes. It was checked by hand on Dec 31
+2026 with the real fonts, as a phone from 280 to 600 px: one line, no overlap at every width. `header-fit.mjs`
+does not sweep that look yet.
 
 `test/header-fit.mjs` sweeps every width up to 600 px with the real fonts, as a
 phone (from 280 px) and as a desktop browser with its scrollbar on screen (from

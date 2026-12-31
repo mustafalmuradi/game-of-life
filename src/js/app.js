@@ -1,6 +1,6 @@
 // The composition root: wires events to the features and boots the app. The only file that imports everything.
 import { COLOR_SLOTS, DEFAULT_SETTINGS } from './core/config.js';
-import { $, addDays, clone, esc, fmt, fmtWd, mondayOf, reduceMotion, todayKey, uid } from './core/utils.js';
+import { $, addDays, clone, esc, fmt, fmtWd, mondayOf, reduceMotion, skin27, todayKey, uid } from './core/utils.js';
 import { normalizeSettings, state } from './core/state.js';
 import { recompute } from './core/stats.js';
 import { connectCloud, flushUnsynced, loadLocal, saveSettings, sync, testLS } from './core/store.js';
@@ -15,14 +15,15 @@ import { closeMonth, openMonth, pickDay, stepMonth } from './features/month.js';
 import { addSetRow, deleteLift, onExerciseChange, openLiftSheet, saveLift, setLiftFilter, toggleLadder } from './features/lifts.js';
 import { applyCalories, bodyFilter, ciChip, openCheckin, saveBodyFilter, saveCheckin, stepBodyWeek, toggleLightEat } from './features/body.js';
 import { bDelete, bUnlink, BXP, clearSelection, openBuildSheet, saveBuildForm, selectNode, toggleBuildLadder, toggleShowAll } from './features/build.js';
-import { closeSheets, draft, draftHabit, extraFor, openExtra, openRank, openSettings, renderSettingsList } from './core/sheets.js';
+import { closeSheets, draft, draftHabit, extraFor, openExtra, openRank, openSettings, openSheet, renderSettingsList } from './core/sheets.js';
 import { bindCoach, initCoach, initCoach2, onExportClick, openCoachWith, renderDataBox } from './features/coach.js';
 import { closeDay, lockPlan, onDone, openTaskSheet, openTemplateSheet, pickTaskDay, quickAdd, saveTaskForm, sheetAct, stepTaskWeek, timerToggle, undoDone } from './features/tasks.js';
 import { salahHud, salahTick } from './features/salah.js';
 import { lifeHappens, logInBed, windTick } from './features/winddown.js';
 import { gymInit, restPick, restReset, restToggle } from './features/gym.js';
 import { calConnect, calInit, calTick } from './features/calendar.js';
-import { applyTheme, flipTheme, renderThemeRow, setThemePref, themeTick } from './features/theme.js';
+import { applyTheme, flipTheme, renderThemeRow, setSkin, setThemePref, themeTick } from './features/theme.js';
+import { replayPlayer, statSheetHTML } from './core/player.js';
 import { bindPhotos, initPhotos } from './features/photos.js';
 import { bindStacks, stackAct } from './features/stacks.js';
 
@@ -52,6 +53,9 @@ function bind(){
       case 'cal-connect': calConnect(); break;
       case 'theme': setThemePref(t.getAttribute('data-v')); break;
       case 'theme-flip': flipTheme(); break;
+      case 'skin': setSkin(t.getAttribute('data-v')); render(); break;
+      case 'pc-replay': replayPlayer(); break;
+      case 'pc-stat': { var sh = statSheetHTML(t.getAttribute('data-k')); if(sh){ $('#rk-body').innerHTML = sh; openSheet('#rank-sheet'); } break; }
       case 'open-extra': openExtra(hid); break;
       case 'rm-extra': removeExtra(hid, t.getAttribute('data-x')); break;
       case 'log-preset': { var hh = extraFor; closeSheets(); var anchor = document.querySelector('[data-act="open-extra"][data-h="' + hh + '"]'); addExtra(hh, t.getAttribute('data-note'), anchor); break; }
@@ -194,7 +198,7 @@ registerHud(function(){
   var z = rd.z ? rd.z.k : '';
   return '<span class="' + (z ? 'z-' + z : '') + '"><i></i>' + (Number.isFinite(rd.rec) ? '<b>' + rd.rec + '%</b>' : 'no rec') + '</span>' +
     '<span><b>' + open + '</b> open</span>' +
-    '<span><b>' + (st.sweepRun || 0) + 'd</b> sweep</span>' +
+    (skin27() ? '' : '<span><b>' + (st.sweepRun || 0) + 'd</b> sweep</span>') +
     salahHud(); // the next prayer and the time to it, in the slot the wall clock used to have (the phone shows the clock already)
 });
 (function(){

@@ -8,6 +8,7 @@ import { saveSettings, scheduleSave } from '../core/store.js';
 import { burst, floatXP, queuePromos, shockwave, toast } from '../core/effects.js';
 import { ICON, miniBelt, miniRing, scoreRing } from '../core/svg.js';
 import { emblem, habitArt, trophyArt } from '../core/art.js';
+import { dayGainsHTML, habitPts, habitStat, statName } from '../core/player.js';
 import { month, monthHTML } from './month.js';
 import { registerTab, render, renderSync } from '../core/render.js';
 import { FLAG_ICON, fmtClock, metricsOf, readiness, sessName, sessOf, TAGS, tagsOf, tmin } from './body.js';
@@ -145,7 +146,7 @@ function renderDay(){
     (d !== today ? '<button class="pill-btn" type="button" data-act="go-today">Back to today</button>' : '') + '</div>' +
     '<div class="score">' + scoreRing(act, doc, stat) +
     '<div class="score-meta"><p class="xp-big">' + fmt(stat.xp) + '<small>XP</small></p>' +
-    '<p class="score-line"><b>' + fmt(stat.base || 0) + '</b> base · <b>' + fmt(stat.bonus || 0) + '</b> bonus</p>' + streakLine + sweepHtml + '</div></div>' + checkinRow(d);
+    '<p class="score-line"><b>' + fmt(stat.base || 0) + '</b> base · <b>' + fmt(stat.bonus || 0) + '</b> bonus</p>' + streakLine + sweepHtml + (d <= today ? dayGainsHTML(d) : '') + '</div></div>' + checkinRow(d);
 }
 function checkinRow(d){
   if(d > todayKey()) return '';
@@ -273,7 +274,7 @@ function renderHabits(){
         (ms.holds ? '' : medAsk ? ' · past 3 recovery days: tell the Coach why you need longer and it holds' : ' · not held: ' + ms.why); }
     var restKind = doc && doc.rest && doc.rest[hb.id] === 'light' ? 'light day' : isLife ? 'Life happens pass' : rw.undo;
     var art = emblem(habitArt(hb), done ? 'solid' : 'glass', {pop: done && ui.popSeg === hb.id, key: 'h:' + hb.id}), ck = 'check' + (art ? ' has-art' : '');
-    h += '<article class="habit' + (done || restLogged ? ' is-done' : '') + (rested && !restLogged ? ' is-rest' : '') + (ui.popSeg === hb.id && done ? ' just-done' : '') + (swipedId() === hb.id ? ' is-swiped' : '') + '" data-hid="' + esc(hb.id) + '" style="--hc:var(--h-' + hb.color + ')">' +
+    h += '<article class="habit' + (done || restLogged ? ' is-done' : '') + (rested && !restLogged ? ' is-rest' : '') + (ui.popSeg === hb.id && done ? ' just-done' : '') + (swipedId() === hb.id ? ' is-swiped' : '') + '" data-hid="' + esc(hb.id) + '" data-stat="' + habitStat(hb) + '" style="--hc:var(--h-' + hb.color + ')">' +
       (isMed ? '<button class="' + ck + '" type="button" aria-pressed="true" aria-label="' + esc('Medical rest, set by Coach: ' + hb.name) + '">' :
       restLogged ? '<button class="' + ck + '" type="button" data-act="rest" data-h="' + esc(hb.id) + '" aria-pressed="true" aria-label="' + esc('Undo ' + restKind + ': ' + hb.name) + '">' :
       '<button class="' + ck + '" type="button" data-act="toggle" data-h="' + esc(hb.id) + '" aria-pressed="' + done + '" aria-label="' + esc((done ? 'Undo ' : 'Mark done: ') + hb.name) + '">') + art + '<svg viewBox="0 0 24 24">' + ICON.check + '</svg></button>' +
@@ -298,7 +299,7 @@ function renderHabits(){
       h += '<span class="rest-tag">Medical rest \u00b7 needs your reason</span>';
     } else if(!done){
       var lx = hb.id === 'sleep' ? lateXP(d) : null;
-      h += '<span class="xp-hint">+' + (lx === null ? BASE_XP : lx) + '</span>';
+      h += '<span class="xp-hint">+' + (lx === null ? BASE_XP : lx) + '</span><span class="st-hint">+' + habitPts(hb) + '<i>' + esc(statName(habitStat(hb))) + '</i></span>';
       if(hb.id === 'sleep' && lateOpen(d).ok) h += '<button class="rest-btn" type="button" data-act="plan-late">Late night</button>';
       if(leBtn && allow && d === today && left > 0 && restToday) h += '<span class="rest-pair stack">' + leBtn + '<button class="rest-btn" type="button" data-act="rest" data-h="' + esc(hb.id) + '">' + rw.btn + '</button></span>';
       else if(leBtn) h += leBtn;

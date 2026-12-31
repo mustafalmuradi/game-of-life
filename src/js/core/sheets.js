@@ -1,11 +1,12 @@
 // Bottom sheets: open/close, the rank sheet, the extras sheet, habit settings.
-import { BELTS, EXTRA_XP, LIGHT_XP } from './config.js';
+import { BELTS, EXTRA_XP, LIGHT_XP, STATS } from './config.js';
 import { $, clone, esc, fmt, fmtShort, todayKey } from './utils.js';
 import { activeHabits, capOf, habitById, habitTarget, isActive, lightXPOf, state } from './state.js';
 import { beltOf, CURVES, habitCurve, rankInfo, rankSub, rankTitle } from './xp.js';
 import { habit30 } from './stats.js';
 import { beltSVG, rankProgressHTML, testsListHTML } from './svg.js';
 import { habitRankRow } from './render.js';
+import { habitStat } from './player.js';
 
 /* ---------- sheets ---------- */
 export var extraFor = null, lastFocus = null;
@@ -68,7 +69,9 @@ export function renderSettingsList(){
       '<input id="st-name-' + esc(h.id) + '" data-f="name" data-h="' + esc(h.id) + '" type="text" maxlength="40" value="' + esc(h.name) + '" aria-label="Habit name">' +
       (h.ladder ? '<p class="ladder-note">Target grows with belt: ' + h.ladder.join(' \u2192 ') + ' ' + esc(h.unit) + '</p>' : '<input id="st-target-' + esc(h.id) + '" data-f="target" data-h="' + esc(h.id) + '" type="text" maxlength="50" value="' + esc(h.target) + '" aria-label="Target">') +
       '<label class="rest-sel" for="st-rest-' + esc(h.id) + '">' + (h.restManual ? 'Life-happens passes a week' : 'Rest days a week') + '<select id="st-rest-' + esc(h.id) + '" data-f="restPerWeek" data-h="' + esc(h.id) + '">' +
-        [0,1,2,3].map(function(n){ return '<option value="' + n + '"' + ((h.restPerWeek || 0) === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label></div>' +
+        [0,1,2,3,4].map(function(n){ return '<option value="' + n + '"' + ((h.restPerWeek || 0) === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+      '<label class="rest-sel" for="st-stat-' + esc(h.id) + '">Feeds stat<select id="st-stat-' + esc(h.id) + '" data-f="stat" data-h="' + esc(h.id) + '">' +
+        STATS.map(function(s){ return '<option value="' + s.k + '"' + (habitStat(h) === s.k ? ' selected' : '') + '>' + s.n + '</option>'; }).join('') + '</select></label></div>' +
       '<button class="ghost" type="button" data-act="' + (paused ? 'resume' : 'pause') + '" data-h="' + esc(h.id) + '">' + (paused ? 'Resume' : 'Pause') + '</button></div>';
   }).join('');
 }

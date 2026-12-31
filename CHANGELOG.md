@@ -3,6 +3,55 @@
 What changed in the app, newest first. Started Nov 26 2026; for anything earlier, read `git log` and the dated
 sections of `README.md`.
 
+## 2026-12-31 · The 2027 look and player stats
+
+He was less engaged with the tracker and wanted two things: a new look, and a way past streaks as the measure of a
+day. Guide: `README.md`, "The 2027 look and player stats". Live as artifact version `1798756855-8f7f` (the page
+itself as `1798756848-900f`).
+
+### Added
+
+- **Six player stats:** Body, Spirit, Mind, Money, Build, Love, levels 1 to 99, and one overall number. Scored from
+  habits, finished tasks, the ship log and skills. They only go up, and nothing is stored (`core/player.js`).
+- **The player card** where the belt card was: a hexagon of the six stats, a tile for each with today's points, and
+  a replay that grows the shape from two months back to today. Other tabs get one compact row.
+- **A stat sheet** for each stat: where it stands, what fed it today, what raises it.
+- **Season 2027:** the card counts the days of 2027 and the overall gained since Dec 31 2026.
+- **The 2027 look** (`css/skin27.css`): black, mono, flat. The default. **Look** in the habits sheet switches between
+  it and Neon HUD, kept on the device (`gol-skin`).
+- **Feeds stat** on each habit in the habits sheet (habit field `stat`).
+
+### Changed
+
+- On the 2027 look a habit row shows what a check pays ("+12 Mind") in place of the XP hint, the day card shows the
+  day's stat points in place of the XP and sweep lines, the flame chip and the belt chip leave the row, the HUD line
+  drops the sweep count, and the page is always dark.
+- The rest-days picker in the habits sheet goes up to 4, the limit since Dec 27. It stopped at 3, so Train's 4
+  showed as 0.
+
+### Not changed
+
+- XP, belts, sweeps, streaks, trophies and rewards: scored as before, shown on Neon HUD as before, and under Belts
+  and ranks on the 2027 look. Belt promotions and trophy screens still show on both looks.
+- Neon HUD: every stylesheet before `skin27.css` is as it was.
+- The stored data. One optional habit field was added (`stat`).
+
+### Tests
+
+- `test/player.mjs` added (in `npm test`): the engine in Node, the 2027 look in a browser.
+- `test/fake-runtime.js` starts every test page on Neon HUD unless the test asks for the 2027 look, so the older
+  walks check what they always checked. Four Node tests got a `getAttribute` on their document stub.
+- Harness baseline re-recorded. All 105 steps differ from the catch-up baseline, and only in what this change put on
+  the page: the Look row, `data-skin`, `gol-skin`, `data-stat` and the stat hint on habit rows, the stat points block
+  on the day card, and the Feeds stat picker. No error and no console line.
+- `header-fit` ran with the real fonts this time (from a local stylesheet) and passed on Neon HUD. The 2027 look's
+  header was checked by hand at every width from 280 to 600 px.
+
+### Known gaps
+
+- The Coach does not know the stats yet: it still speaks in XP and streaks.
+- Love has no habit feeding it by default. Only finished Family tasks count until he adds one.
+
 ## 2026-12-18 to 2026-12-27 · Catch-up: live changes that were never committed here
 
 Between Dec 5 and Dec 27 the live app moved on in other chats and this repo did not. On Dec 31 `src/` was brought
