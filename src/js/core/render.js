@@ -1,10 +1,11 @@
 // render(): the belt, the tab bar, the sync line, the habit rank row, and the registry each tab adds its renderer to.
-import { $, esc, fmt, reduceMotion, todayKey } from './utils.js';
+import { $, esc, fmt, reduceMotion, skin27, todayKey } from './utils.js';
 import { isActive, state, ui } from './state.js';
 import { beltOf, habitCurve, nextLabel, rankInfo, rankSub, rankTitle, testState } from './xp.js';
 import { habit30 } from './stats.js';
 import { beltSVG, miniBelt, rankProgressHTML } from './svg.js';
 import { beltArt, emblem } from './art.js';
+import { renderPlayer } from './player.js';
 
 /* ---------- render ---------- */
 var tabs = {};
@@ -49,7 +50,10 @@ function countUp(el, from, to){
   (function step(t){ var k = Math.min(1, (t - t0)/dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from)*e); if(k < 1 && document.contains(el)) requestAnimationFrame(step); })(t0);
 }
 function renderBelt(){
-  var st = state.stats, rk = st.rank;
+  var st = state.stats, rk = st.rank, bel = $('#belt');
+  /* the 2027 look: the six player stats take the belt's place (core/player.js). The belt lives on in the rank sheet and on Neon HUD */
+  if(skin27()){ bel.classList.remove('scan'); bel.classList.add('pc'); bel.classList.toggle('pc-full', state.tab === 'today'); lastTotal = st.total; renderPlayer(bel, state.tab === 'today'); return; }
+  bel.classList.remove('pc', 'pc-full');
   $('#belt').innerHTML =
     '<div class="belt-row"><div><p class="eyebrow">Overall rank · Level ' + (rk.level+1) + '</p><h1 class="rank">' + esc(rankTitle(rk.level)) + '</h1><p class="rank-sub">' + esc(rankSub(rk.level)) + '</p></div>' +
     '<div class="belt-side">' + emblem(beltArt(beltOf(rk.level).b), 'loop', {lg:true}) + '<div class="total"><span class="n">' + fmt(lastTotal === null ? st.total : lastTotal) + '</span><span class="l">Total XP</span></div></div></div>' +

@@ -15,7 +15,7 @@ const ok = (cond, what) => { if (!cond) fails.push(what); };
 /* ---------- part 1: the engine and the Coach, in Node with stubbed browser globals ---------- */
 globalThis.window = globalThis; globalThis.localStorage = { getItem(){ return null; }, setItem(){}, removeItem(){} };
 const el = new Proxy(function(){}, { get:(t, k) => k === Symbol.toPrimitive ? () => '' : k === 'length' ? 0 : k === 'textContent' || k === 'innerHTML' || k === 'value' ? '' : el, set:() => true, apply:() => el });
-globalThis.document = { querySelector:() => el, querySelectorAll:() => [], getElementById:() => el, createElement:() => el, contains:() => false, addEventListener(){}, body:el, documentElement:{ setAttribute(){}, removeAttribute(){}, style:{ setProperty(){} } } };
+globalThis.document = { querySelector:() => el, querySelectorAll:() => [], getElementById:() => el, createElement:() => el, contains:() => false, addEventListener(){}, body:el, documentElement:{ getAttribute(){ return null; }, setAttribute(){}, removeAttribute(){}, style:{ setProperty(){} } } };
 globalThis.matchMedia = () => ({ matches:false, addEventListener(){} });
 globalThis.requestAnimationFrame = () => 0;
 const st = await import('../src/js/core/state.js');

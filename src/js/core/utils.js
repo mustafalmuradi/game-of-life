@@ -24,3 +24,5 @@ export function cssVar(name){ return getComputedStyle(document.documentElement).
 export var reduceMotion = false;
 try { reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){}
 
+/* the look: '27' = the black 2027 stat sheet (default), 'neon' = Neon HUD. Set on <html> by features/theme.js */
+export function skin27(){ return document.documentElement.getAttribute('data-skin') === '27'; }

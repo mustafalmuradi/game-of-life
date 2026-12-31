@@ -4,7 +4,7 @@
 // month and at the furthest plannable month, and picking a day selects it, moves the week and folds the view back.
 // Runs the real stats engine in Node with stubbed browser globals and a frozen clock. Run: node test/month-view.mjs
 globalThis.window = globalThis; globalThis.localStorage = { getItem(){ return null; }, setItem(){}, removeItem(){} };
-globalThis.document = { querySelector(){ return null; }, querySelectorAll(){ return []; }, getElementById(){ return null; }, addEventListener(){}, documentElement:{ setAttribute(){}, removeAttribute(){}, style:{ setProperty(){} } } };
+globalThis.document = { querySelector(){ return null; }, querySelectorAll(){ return []; }, getElementById(){ return null; }, addEventListener(){}, documentElement:{ getAttribute(){ return null; }, setAttribute(){}, removeAttribute(){}, style:{ setProperty(){} } } };
 globalThis.matchMedia = () => ({ matches:false, addEventListener(){} });
 const RealDate = Date, NOW = new RealDate(2026, 10, 24, 5, 50).getTime(); // Tue Nov 24 2026, 5:50 AM local
 globalThis.Date = class extends RealDate { constructor(...a){ super(...(a.length ? a : [NOW])); } static now(){ return NOW; } };

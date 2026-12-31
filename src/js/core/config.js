@@ -41,3 +41,10 @@ export var TASK_LANE_ALIASES = {BOSS:'Ock Spot', DMS:'Ock Spot'}; // merged lane
 export var TASK_Q = [{k:1, n:'Q1', t:'Urgent + important'}, {k:2, n:'Q2', t:'Important, not urgent'}, {k:3, n:'Q3', t:'Urgent, not important'}, {k:4, n:'Q4', t:'Neither'}];
 export var TASK_BLOCKS = [{k:'am', n:'Deep work', t:'Morning'}, {k:'pm', n:'Physical', t:'Afternoon'}, {k:'eve', n:'Evening', t:'Evening'}];
 export var TASK_ROLL_DAYS = 30; // how far back open items are pulled forward from
+
+/* ---------- player stats (Dec 31 2026) ---------- */
+/* Six stats in the order he gave them, clockwise from the top of the hexagon. Everything about them is derived from
+   days, tasks and the ship log on every render (core/player.js): nothing is stored, and a stat never goes down. */
+export var STATS = [{k:'body', n:'Body'}, {k:'spirit', n:'Spirit'}, {k:'mind', n:'Mind'}, {k:'money', n:'Money'}, {k:'build', n:'Build'}, {k:'love', n:'Love'}];
+export var STAT_KEYS = STATS.map(function(s){ return s.k; });
+export var SEASON = {year:2027, start:'2027-01-01', days:365};

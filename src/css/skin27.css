@@ -1,0 +1,203 @@
+/* =====================================================================
+   GAME OF LIFE — the 2027 look, "Stat Sheet" (Dec 31 2026). Loads last.
+   Black, mono, flat. Colour belongs to the six player stats and to nothing else.
+   Everything is scoped to :root[data-skin="27"] (features/theme.js sets it; it is the default).
+   Neon HUD is untouched: switch back in the habits sheet, under Look.
+   Same DOM as before, plus the player card (core/player.js) where the belt card was.
+   ===================================================================== */
+
+/* the six stat colours exist on every look (the stat sheet can be opened from either) */
+:root{--s-body:#3DDC97;--s-spirit:#5AA2FF;--s-mind:#F2C94C;--s-money:#FF8A4C;--s-build:#A78BFA;--s-love:#FF5C7A}
+/* pieces that only the 2027 look shows */
+.st-hint,.day-gains{display:none}
+
+/* ---------- tokens ---------- */
+:root[data-skin="27"]{
+  color-scheme:dark;
+  --bg:#000; --surface:#0A0A0B; --surface-2:#131315; --track:#222226;
+  --ink:#F4F4F5; --ink-2:#B8B8BD; --muted:#7A7A80; --line:rgba(255,255,255,.12);
+  --accent:#F4F4F5; --accent-ink:#F4F4F5; --accent-soft:rgba(255,255,255,.08); --on-accent:#000;
+  --accent-2:#FF5C7A; --accent-3:#A78BFA; --lime:#3DDC97;
+  --neon:#F4F4F5; --neon-2:#8C8C92; --neon-3:#B8B8BD;
+  --gold:#E9C46A; --gold-ink:#E9C46A; --gold-soft:rgba(233,196,106,.12);
+  --h-read:var(--s-mind); --h-meditate:var(--s-mind); --h-workout:var(--s-body); --h-money:var(--s-money); --h-sleep:var(--s-body); --h-x1:var(--s-body); --h-x2:var(--s-body); --h-x3:var(--s-spirit);
+  --on-hc:#000;
+  --z-green:#3DDC97; --z-yellow:#F2C94C; --z-red:#FF5C5C;
+  --mc-red:#FF5C5C; --mc-yellow:#F2C94C; --mc-green:#3DDC97;
+  --pr:#FF5C5C; --up:#3DDC97; --dip:#FF8A4C; --spark-fill:rgba(255,255,255,.1);
+  --heat-0:#131315; --heat-1:#2B2B30; --heat-2:#4C4C53; --heat-3:#7C7C84; --heat-4:#B8B8BD; --heat-5:#F4F4F5;
+  --belt-edge:rgba(255,255,255,.2);
+  --shadow:none; --shadow-pop:none; --glow:none; --backdrop:rgba(0,0,0,.84);
+  --grad:linear-gradient(#F4F4F5,#F4F4F5); --grad-cool:linear-gradient(#F4F4F5,#F4F4F5); --grad-ki:linear-gradient(#F4F4F5,#F4F4F5);
+  --blob-a:transparent; --blob-b:transparent; --blob-c:transparent; --grid:transparent; --glass-edge:transparent;
+  --font-display:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --charge-glow:0; --charge-gold:0;
+}
+/* each habit row takes the colour of the stat it feeds */
+:root[data-skin="27"] .habit[data-stat="body"]{--hc:var(--s-body)!important}
+:root[data-skin="27"] .habit[data-stat="spirit"]{--hc:var(--s-spirit)!important}
+:root[data-skin="27"] .habit[data-stat="mind"]{--hc:var(--s-mind)!important}
+:root[data-skin="27"] .habit[data-stat="money"]{--hc:var(--s-money)!important}
+:root[data-skin="27"] .habit[data-stat="build"]{--hc:var(--s-build)!important}
+:root[data-skin="27"] .habit[data-stat="love"]{--hc:var(--s-love)!important}
+
+/* ---------- flat: no glow, no glass, no ambient layer ---------- */
+:root[data-skin="27"] *,:root[data-skin="27"] *::before,:root[data-skin="27"] *::after{box-shadow:none!important;text-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root[data-skin="27"] body::before,:root[data-skin="27"] body::after,:root[data-skin="27"] .stars,:root[data-skin="27"] .ambient,:root[data-skin="27"] .hud-corner,:root[data-skin="27"] .card::after,:root[data-skin="27"] .scan-beam,:root[data-skin="27"] .scan::after,:root[data-skin="27"] .belt-card::before,:root[data-skin="27"] .belt-card::after,:root[data-skin="27"] .promo::before,:root[data-skin="27"] .aura,:root[data-skin="27"] #btn-theme{display:none!important}
+:root[data-skin="27"] .bar>span,:root[data-skin="27"] .tb-track span,:root[data-skin="27"] .bfill,:root[data-skin="27"] .pat-bar span,:root[data-skin="27"] .brand b,:root[data-skin="27"] .tabs::before,:root[data-skin="27"] .promo h2,:root[data-skin="27"] .emblem,:root[data-skin="27"] .hud i,:root[data-skin="27"] .streak svg,:root[data-skin="27"] .sweep.on{animation:none!important}
+:root[data-skin="27"] .bar>span,:root[data-skin="27"] .tb-track span,:root[data-skin="27"] .bfill,:root[data-skin="27"] .pat-bar span{background-image:none}
+:root[data-skin="27"] .score svg,:root[data-skin="27"] .belt-svg,:root[data-skin="27"] .emblem{filter:none}
+
+/* ---------- type ---------- */
+:root[data-skin="27"] h1,:root[data-skin="27"] h2,:root[data-skin="27"] h3,:root[data-skin="27"] .rank,:root[data-skin="27"] .sheet h3,:root[data-skin="27"] .day-head h2{font-family:var(--font-mono);font-weight:500;letter-spacing:-.01em}
+:root[data-skin="27"] .eyebrow{font-family:var(--font-mono);font-weight:500;letter-spacing:.12em;font-size:10.5px}
+:root[data-skin="27"] .xp-hint,:root[data-skin="27"] .gold-tag,:root[data-skin="27"] .preset em,:root[data-skin="27"] .float-xp,:root[data-skin="27"] .mc-d{font-weight:500}
+
+/* ---------- shell ---------- */
+:root[data-skin="27"] .card{border-radius:10px;background:var(--surface);border:1px solid var(--line)}
+:root[data-skin="27"] .brand b{font-family:var(--font-mono);font-weight:700;letter-spacing:.14em;color:var(--ink);background:none;-webkit-text-fill-color:currentColor}
+:root[data-skin="27"] .brand span{border-radius:4px;color:var(--muted)}
+:root[data-skin="27"] .icon-btn,:root[data-skin="27"] .arrow{border-radius:8px;background:transparent}
+:root[data-skin="27"] .icon-btn:hover{transform:none}
+:root[data-skin="27"] .coach-btn{border-radius:8px;background:var(--ink);color:#000;animation:none}
+:root[data-skin="27"] .coach-btn svg{stroke:#000;fill:none}
+:root[data-skin="27"] .hud{margin-top:-4px;gap:5px}
+:root[data-skin="27"] .hud span{border-radius:4px;background:transparent;font-weight:500}
+:root[data-skin="27"] .tabs{border-radius:8px;background:transparent;padding:4px}
+:root[data-skin="27"] .tabs::before{top:4px;bottom:4px;border-radius:5px;background:var(--ink)}
+:root[data-skin="27"] .tabs button{font-family:var(--font-mono);font-weight:500;font-size:11.5px;letter-spacing:.12em;border-radius:5px;padding:11px 0}
+:root[data-skin="27"] .tabs button:hover{background:transparent}
+:root[data-skin="27"] .tabs button[aria-current="page"]{color:#000;font-weight:700}
+:root[data-skin="27"] .subtabs{border-radius:8px;background:transparent;margin-inline:0;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;gap:0}
+:root[data-skin="27"] .subtabs button{border-radius:0;padding:10px 0 11px;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+:root[data-skin="27"] .subtabs button[aria-selected="true"]{background:transparent;color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
+:root[data-skin="27"] .primary,:root[data-skin="27"] .hq-ro-done,:root[data-skin="27"] .rung.now,:root[data-skin="27"] .rung.now b,:root[data-skin="27"] .toast button,:root[data-skin="27"] .lchip[aria-pressed="true"]{color:#000}
+:root[data-skin="27"] .primary,:root[data-skin="27"] .ghost,:root[data-skin="27"] .preset,:root[data-skin="27"] .field input,:root[data-skin="27"] .st-item,:root[data-skin="27"] .st-item input,:root[data-skin="27"] .add-row,:root[data-skin="27"] .add-row input,:root[data-skin="27"] .calm-row,:root[data-skin="27"] .rest-sel select{border-radius:8px}
+:root[data-skin="27"] .ghost,:root[data-skin="27"] .field input,:root[data-skin="27"] .st-item input,:root[data-skin="27"] .add-row input,:root[data-skin="27"] .add-row{border-width:1px}
+:root[data-skin="27"] .primary:hover:not(:disabled),:root[data-skin="27"] .ghost:hover:not(:disabled){transform:none}
+:root[data-skin="27"] .pill-btn,:root[data-skin="27"] .gchip,:root[data-skin="27"] .sweep,:root[data-skin="27"] .streak,:root[data-skin="27"] .hrank,:root[data-skin="27"] .rest-tag,:root[data-skin="27"] .rest-btn,:root[data-skin="27"] .extra-btn,:root[data-skin="27"] .chip,:root[data-skin="27"] .zchip{border-radius:5px}
+:root[data-skin="27"] .pill-btn{background:transparent;border-color:var(--line);font-family:var(--font-mono);font-weight:500;letter-spacing:.04em}
+:root[data-skin="27"] .bar{height:4px;border-radius:0;background:var(--track)}
+:root[data-skin="27"] .bar>span{border-radius:0;background-color:var(--ink)}
+:root[data-skin="27"] .bar.gold>span{background-color:var(--gold)}
+:root[data-skin="27"] .sheet{border-radius:14px 14px 0 0;background:#0D0D0F;border-top:1px solid var(--line)}
+:root[data-skin="27"] .sheet h3{font-size:24px}
+:root[data-skin="27"] .gold-tag{background:transparent;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);border-radius:5px;font-size:13px}
+:root[data-skin="27"] .toast{border-radius:8px;background:#F4F4F5;color:#000;border:0;font-weight:500}
+:root[data-skin="27"] .toast button{background:#000;color:#F4F4F5;border-radius:4px}
+:root[data-skin="27"] .switch{border-radius:99px}
+:root[data-skin="27"] .switch[aria-checked="true"]::after{background:#000}
+:root[data-skin="27"] .gchip[aria-pressed="true"]{background:var(--ink);color:#000;border-color:transparent}
+:root[data-skin="27"] .float-xp{color:var(--ink);font-size:20px}
+:root[data-skin="27"] .promo{border-radius:12px;background:#0D0D0F;border:1px solid var(--line)}
+:root[data-skin="27"] .promo h2{color:var(--ink);background:none;-webkit-text-fill-color:currentColor;font-size:34px;font-weight:500}
+:root[data-skin="27"] #boot .b-logo{font-family:var(--font-mono);font-weight:700;color:var(--ink);background:none;-webkit-text-fill-color:currentColor;font-size:18px;letter-spacing:.3em}
+:root[data-skin="27"] #boot .b-bar{height:2px;border-radius:0}
+:root[data-skin="27"] #boot .b-bar span{animation:bootbar .9s var(--ease) .2s forwards}
+:root[data-skin="27"] #powerup .pu-flash{background:radial-gradient(circle at 50% 55%,rgba(255,255,255,.5),transparent 55%)}
+:root[data-skin="27"] #powerup .pu-wave,:root[data-skin="27"] #powerup .pu-wave.two{border-color:#F4F4F5;border-width:1px}
+:root[data-skin="27"] #powerup .pu-text small{color:var(--muted)}
+:root[data-skin="27"] #powerup .pu-text b{font-family:var(--font-mono);font-weight:500;color:var(--ink);background:none;-webkit-text-fill-color:currentColor;animation:none;filter:none}
+:root[data-skin="27"] .shock{--sc:#F4F4F5} :root[data-skin="27"] .shock.two{--sc:#8C8C92}
+:root[data-skin="27"] .link-btn{font-family:var(--font-mono);font-weight:500;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+/* ---------- the player card ---------- */
+:root[data-skin="27"] #belt.pc{padding:14px 14px 12px;gap:6px;background:var(--surface);border:1px solid var(--line);overflow:visible}
+.pc-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.pc-season{color:var(--gold);font-weight:700}
+.pc-season b{font-weight:500;color:var(--muted);margin-left:8px}
+.pc-radar{display:block;width:100%;max-width:400px;height:auto;margin:2px auto 0;overflow:visible}
+.pc-web polygon,.pc-web line{fill:none;stroke:rgba(255,255,255,.13);stroke-width:1;vector-effect:non-scaling-stroke}
+.pc-shape{fill:rgba(244,244,245,.3);stroke:#F4F4F5;stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.pc-num{font-family:var(--font-mono);font-size:44px;font-weight:400;fill:#fff;letter-spacing:-.02em;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:5px}
+.pc-ax{font-family:var(--font-mono);font-size:10.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+.pc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px;margin-top:2px}
+.pc-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;background:none;padding:0;text-align:left;font-family:var(--font-mono);color:var(--ink);min-width:0}
+.pc-tile .pc-l{font-size:10.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--sc)}
+.pc-tile .pc-l u{text-decoration:none;margin-left:5px;font-size:9px}
+.pc-tile>b{font-size:30px;font-weight:400;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pc-bar{display:block;width:100%;height:2px;background:var(--track);margin-top:3px}
+.pc-bar s{display:block;height:100%;background:var(--sc);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.pc-tile em{font-style:normal;font-size:10.5px;letter-spacing:.04em;color:var(--muted);margin-top:3px}
+.pc-tile.on em{color:var(--sc)}
+.pc-tile q{position:absolute;right:0;top:12px;quotes:none;font-size:15px;font-weight:700;color:var(--sc);animation:pcpop 1.3s cubic-bezier(.2,.8,.2,1) forwards;pointer-events:none}
+.pc-tile.gain>b{animation:pcbump .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pcpop{0%{opacity:0;transform:translateY(8px)}15%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+@keyframes pcbump{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+.pc-tile:active>b{transform:scale(.96)}
+.pc-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.pc-replay{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:4px 0;font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pc-replay b{color:var(--ink);font-weight:500;font-size:13px}
+.pc-replay svg{width:10px;height:10px;fill:var(--muted)}
+/* the compact row the other tabs get */
+:root[data-skin="27"] #belt.pc:not(.pc-full){padding:0;border:0;background:none}
+.pc-min{display:grid;grid-template-columns:1.25fr repeat(6,1fr);gap:0;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 4px;font-family:var(--font-mono);color:var(--ink);text-align:center}
+.pc-min>span{display:flex;flex-direction:column;gap:2px;align-items:center;min-width:0;border-left:1px solid var(--line)}
+.pc-min>span:first-child{border-left:0}
+.pc-min small{font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--sc,var(--muted));overflow:hidden;max-width:100%}
+.pc-min b{font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.1}
+.pc-min-o b{font-size:17px;font-weight:700}
+/* the stat sheet */
+.pc-rows{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.pc-row{display:flex;justify-content:space-between;gap:14px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pc-row span{min-width:0;overflow-wrap:anywhere}
+.pc-row b{font-family:var(--font-mono);font-weight:500;font-size:12.5px;white-space:nowrap;color:var(--ink-2)}
+.pc-sheet-bar{margin:-4px 0 2px}
+@media (prefers-reduced-motion: reduce){.pc-tile q,.pc-tile.gain>b{animation:none} .pc-tile q{display:none}}
+
+/* ---------- Today ---------- */
+:root[data-skin="27"] .week-head .t,:root[data-skin="27"] button.week-title{font-family:var(--font-mono);font-weight:500;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}
+:root[data-skin="27"] .week-head .t span{display:none}
+:root[data-skin="27"] .wday{border-radius:8px}
+:root[data-skin="27"] .wday.is-sel{transform:none;background:transparent;border-color:var(--ink)}
+:root[data-skin="27"] .wday .wl{font-family:var(--font-mono);font-weight:500}
+:root[data-skin="27"] .week.is-month{border-radius:10px}
+:root[data-skin="27"] .day-card{padding:16px}
+:root[data-skin="27"] .day-head h2{font-size:17px;letter-spacing:0}
+:root[data-skin="27"] .hijri{font-family:var(--font-mono);font-size:11.5px}
+/* the day is scored in stat points now: the XP, bonus, sweep and trophy lines step back (they live on in Belts and ranks) */
+:root[data-skin="27"] .score-meta>.xp-big,:root[data-skin="27"] .score-meta>.score-line,:root[data-skin="27"] .score-meta>.sweep{display:none}
+:root[data-skin="27"] .score{grid-template-columns:112px 1fr;gap:18px}
+:root[data-skin="27"] .score svg{width:112px;height:112px}
+:root[data-skin="27"] .day-gains{display:flex;flex-direction:column;gap:10px;font-family:var(--font-mono)}
+.dg-h{display:flex;flex-direction:column;gap:2px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.dg-h b{font-size:40px;font-weight:400;line-height:1;letter-spacing:-.02em;color:var(--ink)}
+.dg-row{display:flex;flex-wrap:wrap;gap:6px 12px}
+.dg-row span{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--sc)}
+.dg-row b{color:var(--ink);font-weight:500;margin-left:5px;font-size:12px}
+.dg-none{font-family:var(--font-body);font-size:13px;color:var(--muted)}
+:root[data-skin="27"] .habits{border-radius:10px}
+:root[data-skin="27"] .habit h3{font-family:var(--font-body);font-weight:600;letter-spacing:0}
+:root[data-skin="27"] .habit.is-done,:root[data-skin="27"] .habit.is-rest{background:transparent}
+:root[data-skin="27"] .xp-hint{display:none}
+:root[data-skin="27"] .st-hint{display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-family:var(--font-mono);font-size:19px;font-weight:400;color:var(--ink-2);font-variant-numeric:tabular-nums;line-height:1}
+:root[data-skin="27"] .st-hint i{font-style:normal;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--hc)}
+/* streaks are no longer the headline: the flame chip leaves the row (the count stays in Belts and ranks) */
+:root[data-skin="27"] .habit .streak{display:none}
+:root[data-skin="27"] .hrank{background:transparent;border-color:var(--line);font-family:var(--font-mono)}
+:root[data-skin="27"] .extra-btn{background:transparent;color:var(--ink);border:1px solid var(--line);font-family:var(--font-mono);font-weight:500}
+:root[data-skin="27"] .rest-tag,:root[data-skin="27"] .rest-btn{font-family:var(--font-mono);font-weight:500}
+/* emblems: the solid art in grey, so the stat colours stay the only colour */
+:root[data-skin="27"] .emb .emb-g{opacity:0!important}
+:root[data-skin="27"] .emb .emb-s{opacity:1!important;-webkit-mask-image:none!important;mask-image:none!important;animation:none!important;filter:grayscale(1) contrast(1.05)}
+:root[data-skin="27"] .emb-glow,:root[data-skin="27"] .emb-ring{display:none}
+:root[data-skin="27"] .habit:not(.is-done) .emb .emb-s{opacity:.38!important}
+:root[data-skin="27"] .habit::before{display:none}
+:root[data-skin="27"] .habit.is-done h3{text-decoration-thickness:1px;color:var(--ink-2)}
+:root[data-skin="27"] .hrank{display:none}
+:root[data-skin="27"] .check{border-width:1.5px}
+/* Salah is Spirit: its line and the open window carry the Spirit blue, the sky photo rests */
+:root[data-skin="27"] .salah-card[data-sky]{background-image:none}
+:root[data-skin="27"] .sl-next{font-family:var(--font-mono);font-weight:500;font-size:18px}
+:root[data-skin="27"] .sl-next b{color:var(--s-spirit);background:none;-webkit-text-fill-color:currentColor}
+:root[data-skin="27"] .sl-line{height:2px;border-radius:0}
+:root[data-skin="27"] .sl-fill{background:var(--s-spirit);border-radius:0}
+:root[data-skin="27"] .sl-dot{width:8px;height:8px;margin:-4px 0 0 -4px;border-width:1.5px}
+:root[data-skin="27"] .sl-dot.on{border-color:var(--s-spirit);background:var(--s-spirit)}
+:root[data-skin="27"] .sl-now{border-color:#000;background:#fff}
+:root[data-skin="27"] .sl-p{border-radius:6px}
+:root[data-skin="27"] .sl-p.is-cur{background:transparent;border-color:var(--s-spirit)}
+:root[data-skin="27"] .sl-p.is-cur .sl-n{color:var(--s-spirit)}
+:root[data-skin="27"] .sl-p .sl-n,:root[data-skin="27"] .sl-p .sl-t{font-weight:500}
+:root[data-skin="27"] #powerup .pu-text{background:#000;border:1px solid var(--line);border-radius:8px;padding:16px 26px}

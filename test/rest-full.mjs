@@ -2,7 +2,7 @@
 // that week keeps the streak but pays 0, the light day is untouched, and the next week gets a fresh pass.
 // Runs the real stats engine in Node with stubbed browser globals. Run: node test/rest-full.mjs
 globalThis.window = globalThis; globalThis.localStorage = { getItem(){ return null; }, setItem(){}, removeItem(){} };
-globalThis.document = { querySelector(){ return null; }, querySelectorAll(){ return []; }, getElementById(){ return null; }, addEventListener(){}, documentElement:{ setAttribute(){}, removeAttribute(){}, style:{ setProperty(){} } } };
+globalThis.document = { querySelector(){ return null; }, querySelectorAll(){ return []; }, getElementById(){ return null; }, addEventListener(){}, documentElement:{ getAttribute(){ return null; }, setAttribute(){}, removeAttribute(){}, style:{ setProperty(){} } } };
 globalThis.matchMedia = () => ({ matches:false, addEventListener(){} });
 const st = await import('../src/js/core/state.js');
 const stats = await import('../src/js/core/stats.js');
